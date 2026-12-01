@@ -153,3 +153,8 @@
   .party-icon-picker-footer{align-items:flex-start;flex-direction:column;gap:12px}
 }
 @media(max-width:760px){.party-sidebar[data-collapsed="true"] .sidebar-members{gap:6px}}
+
+.layout-tabs{align-items:stretch}
+.tab-label{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.1}
+.tab-preferred{font-size:11px;font-weight:500;opacity:.72}
+@media(max-width:760px){.tab-preferred{font-size:10px}}

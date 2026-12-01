@@ -7,7 +7,7 @@
   <title>Weekend · A little more party</title>
   <meta name="description" content="Three ways to bring your party into the Weekend hub, with game character avatars and player profiles.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='18' width='64' height='64' fill='%23ffdf64'/%3E%3Ctext x='9' y='46' font-size='42' font-family='serif' font-style='italic' fill='%230a0322'%3Ew%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=13.2">
+  <link rel="stylesheet" href="styles.css?v=18">
   <link rel="stylesheet" href="avatar-bank.css?v=13.2">
   <link rel="stylesheet" href="player-profile.css?v=13.2">
   <link rel="stylesheet" href="party-layouts.css?v=15">
@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="game-tiles.css?v=13.2">
   <script src="avatar-bank.js?v=13.2" defer></script>
   <script src="player-profile.js?v=13.2" defer></script>
-  <script src="app.js?v=17" defer></script>
+  <script src="app.js?v=18" defer></script>
   <script src="bingo-lobby.js?v=13.2" defer></script>
   <script src="bingo-launch.js?v=14.1" defer></script>
   <script src="game-tiles.js?v=13.3" defer></script>
@@ -33,17 +33,17 @@
     <section class="intro" aria-labelledby="page-title">
       <div><p class="eyebrow">BETTER WITH YOUR PEOPLE</p><h1 id="page-title">A little more party.</h1><p class="intro-copy">Familiar faces. One shared place to play.</p></div>
       <nav class="layout-tabs" aria-label="Party layout" role="tablist">
-        <button class="layout-tab active" id="tab-line" role="tab" aria-selected="true" aria-controls="hub" data-layout="line"><span class="tab-icon" data-icon="line"></span>The party line</button>
+        <button class="layout-tab active" id="tab-sidebar" role="tab" aria-selected="true" aria-controls="hub" data-layout="sidebar"><span class="tab-icon" data-icon="sidebar"></span><span class="tab-label">The sidebar<span class="tab-preferred">Preferred</span></span></button>
+        <button class="layout-tab" id="tab-line" role="tab" aria-selected="false" aria-controls="hub" tabindex="-1" data-layout="line"><span class="tab-icon" data-icon="line"></span>The party line</button>
         <button class="layout-tab" id="tab-bar" role="tab" aria-selected="false" aria-controls="hub" tabindex="-1" data-layout="bar"><span class="tab-icon" data-icon="header"></span>The header bar</button>
-        <button class="layout-tab" id="tab-sidebar" role="tab" aria-selected="false" aria-controls="hub" tabindex="-1" data-layout="sidebar"><span class="tab-icon" data-icon="sidebar"></span>The sidebar</button>
       </nav>
     </section>
 
-    <section class="hub-shell" id="hub" role="tabpanel" aria-labelledby="tab-line" data-layout="line" data-shine="true">
+    <section class="hub-shell" id="hub" role="tabpanel" aria-labelledby="tab-sidebar" data-layout="sidebar" data-shine="true">
       <div class="hub-main">
         <header class="hub-header">
           <img class="weekend-logo" src="assets/weekend-logo.svg" alt="Weekend" width="138" height="40">
-          <div id="header-party" class="header-party"></div>
+          <div id="header-party" class="header-party" hidden></div>
         </header>
         <div class="hub-content">
           <section class="hero" aria-label="Featured game">
@@ -62,12 +62,12 @@
           </section>
         </div>
       </div>
-      <aside class="party-sidebar" id="party-sidebar" aria-label="Your party" hidden></aside>
+      <aside class="party-sidebar" id="party-sidebar" aria-label="Your party" data-collapsed="true"></aside>
       <div class="join-announcement" id="join-announcement" role="status" aria-live="polite"></div>
     </section>
 
     <section class="exploration-footer" aria-label="Prototype controls">
-      <div class="direction-note"><span class="note-marker" data-icon="sparkle"></span><div><h2 id="direction-title">Everyone has a place.</h2><p id="direction-copy">A circle for every friend, with your account anchored on the right. Hover your profile to peek inside.</p><p id="game-launch-note" class="mock-game-status" role="status" hidden></p></div></div>
+      <div class="direction-note"><span class="note-marker" data-icon="sparkle"></span><div><h2 id="direction-title">The whole crew, always in view.</h2><p id="direction-copy">Your people, with an invitation for a friend. Find your account actions in the menu beside your name.</p><p id="game-launch-note" class="mock-game-status" role="status" hidden></p></div></div>
       <div class="demo-controls"><div class="demo-label"><span class="demo-dot"></span>FAKE PARTY <span id="demo-count">4 / 6</span></div><button class="control-button primary" id="add-player"><span data-icon="plus"></span>Add player</button><button class="icon-button" id="reset-party" aria-label="Reset party" title="Reset party"><span data-icon="reset"></span></button><button class="control-button" id="mock-ready-bingo" disabled>Ready everyone</button><span class="control-divider"></span><button class="shine-toggle" id="shine-toggle" role="switch" aria-checked="true"><span class="switch-track"><span></span></span>Portrait shine</button></div>
     </section>
     <footer class="page-footer"><span>Three directions. Same party. Open a player profile or add a friend.</span><button id="open-character-sheet">Browse the avatar bank <span data-icon="grid"></span></button></footer>

@@ -8,7 +8,7 @@ An independent, buildless Site exploring joined-player presence on the Weekend d
 python3 -m http.server 4182 --directory sites/party-presence/dist
 ```
 
-Open http://localhost:4182. Layout links: `?layout=line`, `?layout=bar`, and `?layout=sidebar`. The party line uses feathered radial shading and individual portrait shadows, without a filled pill background behind the cluster or current-player name and has no party title. The header-bar concept places the Weekend logo and player circles in a solid filled bar above the hero artwork.
+Open http://localhost:4182. The sidebar is the preferred layout, appears first in the selector, and opens by default with its compact portrait rail. Explicit layout links still work: `?layout=sidebar`, `?layout=line`, and `?layout=bar`. The party line uses feathered radial shading and individual portrait shadows, without a filled pill background behind the cluster or current-player name and has no party title. The header-bar concept places the Weekend logo and player circles in a solid filled bar above the hero artwork.
 
 Open `?layout=sidebar&icons=compare` to compare all six party-title icons together. The **Party icons** button in the exploration header always reopens the comparison. Each preview expands the sidebar and shows the icon at its actual title size. **Disco Sparkle** is the default. **Restore default** returns it, and all six options remain available to preview. Preview choices live only in the current session or the optional `icon=popper|balloons|hat|disco|horn|stars` URL parameter; there is no permanent selection or local storage.
 
