@@ -1,0 +1,6 @@
+node_modules/
+.openai/preview/
+.openai/deploy/
+.DS_Store
+!dist/
+!dist/**

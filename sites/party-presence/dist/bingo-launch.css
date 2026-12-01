@@ -1,0 +1,43 @@
+.launch-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.mock-launch-controls{display:flex;align-items:center;gap:7px;padding-right:12px;border-right:1px solid #46334f}
+.launch-player-select{appearance:none;background:#21162e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23c6b3d7' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 8px center/13px;border:1px solid #493653;border-radius:8px;color:#d9c9e4;padding:9px 26px 9px 11px;font-size:13px;max-width:125px;text-overflow:ellipsis;cursor:pointer}
+.launch-player-select:focus-visible{outline:3px solid var(--sunshine);outline-offset:3px}
+.mock-launch-button{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;border:1px solid #8d7842;border-radius:8px;background:#3e3025;color:#ffe28a;padding:9px 13px;font-size:13px;font-weight:500}
+.mock-launch-button:hover{background:#57422a}
+.mock-launch-button:disabled,.launch-player-select:disabled{opacity:.5;cursor:default}
+#bingo-launch-overlay{--launch-tile-width:360px;position:absolute;inset:0;z-index:1000;isolation:isolate;overflow:hidden}
+.bingo-launch-backdrop{position:absolute;inset:0;background:#030610;opacity:0}
+.bingo-launch-split{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 9px #4a96ff99)}
+.bingo-launch-split path{fill:#126de9;stroke:#91c1ff66;stroke-width:1.5}
+.bingo-launch-source{position:absolute;border-radius:50%;overflow:hidden;border:2px solid #8fc5ff;box-shadow:0 0 20px #0055dd88;pointer-events:none;transform-origin:center}
+.bingo-launch-source img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+/* Arcade TV BacklitPanel: diffuse halo + close rim, recolored to Bingo blue. */
+.bingo-tile-backlit{--backlit-light:74 150 255;--backlit-main:0 85 221;--backlit-deep:0 63 163;position:relative;border-radius:14px;transform-origin:center;will-change:transform}
+.bingo-launch-glow{position:absolute;inset:0;border-radius:inherit;opacity:0;pointer-events:none;transform-origin:center}
+.bingo-launch-ring-back{position:absolute;inset:-24px;border-radius:14px;background:linear-gradient(135deg,rgb(var(--backlit-light)) 0%,rgb(var(--backlit-main)) 50%,rgb(var(--backlit-deep)) 100%);opacity:.5;filter:blur(64px);transform-origin:center;will-change:transform}
+.bingo-launch-ring-front{position:absolute;inset:0;border:4px solid rgb(var(--backlit-light));border-radius:14px;opacity:.75;filter:blur(6px)}
+.bingo-launch-center{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.bingo-tile-flight{width:var(--launch-tile-width);will-change:transform,opacity;transform-origin:center}
+.bingo-launch-tile{position:relative;display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:14px;outline:1px solid #ffffff20;outline-offset:-1px;transform-origin:center}
+
+
+
+
+
+
+.is-launch-origin{outline:3px solid #8fc5ff!important;outline-offset:6px;box-shadow:0 0 28px #0055ddaa!important}
+[data-game-launch="travelling"].hub-shell,[data-game-launch="loading"].hub-shell,[data-game-launch="revealing"].hub-shell{cursor:progress}
+@media(max-width:1100px){.lab-top-actions .lab-badge{display:none}.mock-launch-controls{padding-right:9px}.launch-player-select{max-width:110px}}
+@media(max-width:760px){.lab-top{flex-wrap:wrap;gap:12px}.lab-top-actions{width:100%;justify-content:space-between;gap:8px}.mock-launch-controls{border-right:0;padding-right:0;gap:7px;flex:1}.launch-player-select{width:95px;max-width:95px;font-size:12px}.mock-launch-button{font-size:12px;padding:9px 11px}.party-icons-button{font-size:12px;padding:9px 10px}}
+@media(prefers-reduced-motion:reduce){.bingo-tile-flight{will-change:opacity}.bingo-tile-backlit,.bingo-launch-ring-back{will-change:auto}}
+
+.bingo-launch-source>span{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+
+
+@media(max-width:760px){}
+
+.mock-launch-controls{flex-wrap:wrap}
+.mock-launch-button{min-width:120px}
+.mock-launch-back{background:#251b35;border-color:#56415f;color:#d4c7df}
+.mock-launch-back:hover:not(:disabled){background:#392842}
+.direction-note .mock-game-status{color:var(--sunshine);font-size:13px;margin-top:9px}

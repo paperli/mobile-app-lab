@@ -1,0 +1,14 @@
+{
+  "name": "Colorful clay party popper",
+  "file": "party-icon.webp",
+  "purpose": "Icon preceding Your party title",
+  "sourceRepository": "Mee Studio — little-me-mobile-game",
+  "sourceRevision": "2928b9f6689023b28dbf6dbcca75676a0160dc0c",
+  "model": "fal-ai/nano-banana-2",
+  "cutoutModel": "fal-ai/birefnet",
+  "requestId": "01a23062-a146-7150-be55-898b7f259bfe",
+  "cutoutRequestId": "01a23062-ccb7-7c01-92c8-e3fb22e40ccb",
+  "prompt": "One original small video-game UI icon: a delightful colorful party popper, isolated and centered. Beautiful soft toy-clay 3D material with rounded chunky geometry, finely tactile soft texture, warm studio lighting and gentle ambient occlusion. A short wide conical party popper points diagonally up-right at a three-quarter angle, with alternating saturated lilac-purple and coral-pink bands and a thick teal rim. Six large chunky curved confetti ribbons and tiny rounded pieces burst upward in a compact arch in canary yellow, coral, lavender and teal. Strong clean silhouette that reads instantly at 28 to 32 pixels. Cheerful and polished, matching a cozy clay-animal avatar game. Keep the whole object and all confetti within the central 84 percent of the square with clear padding. No words, no letters, no numbers, no logos, no border, no frame, no sparkle gradients or scene. Absolutely flat pure white background with no ground shadow, intended for transparent cutout.",
+  "transform": "BiRefNet alpha cutout; transparent trim; fit to 256 × 256 WebP",
+  "createdAt": "2026-12-01T06:55:14.246Z"
+}
