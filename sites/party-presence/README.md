@@ -26,6 +26,7 @@ The rows keep this exploration’s game selection while adopting `packages/tv/sr
 
 ## Behavior
 
+- The party line and header bar keep the Weekend logo and players pinned at the top of the hub while its content scrolls. The header compacts after scrolling; hovering or keyboard-focusing a player circle restores its original size. Returning to the top restores the full header.
 - Four initial fake players, with two more available through **Add player**. All six default to the actual Are You Smarter contestant avatars; Ken uses Cap Kid.
 - Current user pill in the party line and header bar, with separate keyboard targets for the profile portrait and account actions. Click-only **More actions** menu beside the current player in the expanded sidebar. Menus offer Manage Account, Leave Party, and Sign Out.
 - Sidebar starts as a portrait-only rail and can expand with the toggle. Every circle opens a player profile while collapsed; expand for account actions; the preference stays with the current exploration session.

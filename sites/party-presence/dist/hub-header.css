@@ -1,0 +1,38 @@
+/* Pinned header variations stay within the hub's own scrolling surface. */
+#hub:is([data-layout="line"],[data-layout="bar"]){--hub-header-expanded:88px;--hub-header-small:64px;--hub-header-small-scale:.86;--hub-header-small-inverse:1.1627906977;--hub-header-current:var(--hub-header-expanded);--hub-header-item-scale:1;--hub-header-counter-scale:1}
+#hub:is([data-layout="line"],[data-layout="bar"])[data-header-compact="true"]{--hub-header-current:var(--hub-header-small);--hub-header-item-scale:var(--hub-header-small-scale);--hub-header-counter-scale:var(--hub-header-small-inverse)}
+#hub:is([data-layout="line"],[data-layout="bar"])>.hub-main>.hub-header{position:sticky;inset:auto;top:0;width:100%;height:var(--hub-header-current);min-height:0;flex-shrink:0;z-index:80;overflow-anchor:none}
+#hub[data-layout="line"]>.hub-main>.hub-header{margin-bottom:calc(-1 * var(--hub-header-current))}
+#hub[data-layout="line"][data-header-compact="true"]>.hub-main>.hub-header{background:linear-gradient(180deg,rgba(9,4,30,.98),rgba(9,4,30,.92) 68%,rgba(9,4,30,.8))}
+#hub[data-layout="line"][data-header-compact="true"]>.hub-main>.hub-header::after{content:"";position:absolute;top:100%;left:0;right:0;height:20px;background:linear-gradient(rgba(9,4,30,.8),transparent);pointer-events:none}
+#hub[data-layout="bar"]>.hub-main>.hub-header{margin-bottom:calc(var(--hub-header-expanded) - var(--hub-header-current))}
+
+/* Keep each child's layout center steady while its visible center and scale
+   ease into place. Only translate/scale animate; flow compensation is exact. */
+#hub:is([data-layout="line"],[data-layout="bar"]) .hub-header>.weekend-logo,
+#hub:is([data-layout="line"],[data-layout="bar"]) .hub-header>.header-party{position:relative;top:calc((var(--hub-header-expanded) - var(--hub-header-current)) / 2);translate:0 calc((var(--hub-header-current) - var(--hub-header-expanded)) / 2);scale:var(--hub-header-item-scale);transition:scale 180ms cubic-bezier(.23,1,.32,1),translate 180ms cubic-bezier(.23,1,.32,1)}
+#hub:is([data-layout="line"],[data-layout="bar"]) .hub-header>.weekend-logo{transform-origin:left center}
+#hub:is([data-layout="line"],[data-layout="bar"]) .hub-header>.header-party{transform-origin:right center}
+#hub:is([data-layout="line"],[data-layout="bar"]) .header-party .portrait{scale:1;transform-origin:center;transition:scale 160ms cubic-bezier(.23,1,.32,1)}
+#hub:is([data-layout="line"],[data-layout="bar"]) .header-party .avatar-button:is(:hover,:focus) .portrait,
+#hub:is([data-layout="line"],[data-layout="bar"]) .header-party .account-avatar-profile:is(:hover,:focus) .portrait{scale:var(--hub-header-counter-scale)}
+#hub:is([data-layout="line"],[data-layout="bar"]) .header-party .avatar-button:is(:hover,:focus){z-index:3}
+#hub:is([data-layout="line"],[data-layout="bar"]) .header-party .account-menu{scale:var(--hub-header-counter-scale);transform-origin:top right;transition:scale 180ms cubic-bezier(.23,1,.32,1)}
+#hub:is([data-layout="line"],[data-layout="bar"]) .header-party .avatar-tooltip{scale:var(--hub-header-counter-scale);transform-origin:top left;transition:opacity 130ms,transform 130ms,scale 180ms cubic-bezier(.23,1,.32,1)}
+
+@media(min-width:1500px){
+  #hub:is([data-layout="line"],[data-layout="bar"]){--hub-header-expanded:98px;--hub-header-small:72px;--hub-header-small-scale:.84;--hub-header-small-inverse:1.1904761905}
+}
+@media(max-width:1100px){
+  #hub:is([data-layout="line"],[data-layout="bar"]){--hub-header-expanded:82px;--hub-header-small:64px;--hub-header-small-scale:.85;--hub-header-small-inverse:1.1764705882}
+}
+@media(max-width:760px){
+  #hub:is([data-layout="line"],[data-layout="bar"]){--hub-header-expanded:80px;--hub-header-small:60px;--hub-header-small-scale:.86;--hub-header-small-inverse:1.1627906977}
+}
+@media(prefers-reduced-motion:reduce){
+  #hub:is([data-layout="line"],[data-layout="bar"]) .hub-header>.weekend-logo,
+  #hub:is([data-layout="line"],[data-layout="bar"]) .hub-header>.header-party,
+  #hub:is([data-layout="line"],[data-layout="bar"]) .header-party .portrait,
+  #hub:is([data-layout="line"],[data-layout="bar"]) .header-party .account-menu,
+  #hub:is([data-layout="line"],[data-layout="bar"]) .header-party .avatar-tooltip{transition:none!important}
+}
