@@ -35,10 +35,12 @@ const fakePlayers = [
   {id:'robin',name:'Robin',character:'ays-06'}
 ];
 const direction = {
+  sidebar:{title:'The whole crew, always in view.',copy:'Your people, with an invitation for a friend. Find your account actions in the menu beside your name.'},
   line:{title:'Everyone has a place.',copy:'A circle for every friend, with your account anchored on the right. Hover your profile to peek inside.'},
-  bar:{title:'A shared place, right from the top.',copy:'A solid header gives your people and the Weekend logo a place of their own. The game artwork starts below.'},
-  sidebar:{title:'The whole crew, always in view.',copy:'Your people, with an invitation for a friend. Find your account actions in the menu beside your name.'}
+  bar:{title:'A shared place, right from the top.',copy:'A solid header gives your people and the Weekend logo a place of their own. The game artwork starts below.'}
 };
+const DEFAULT_LAYOUT = 'sidebar';
+const resolveLayout = layout => Object.prototype.hasOwnProperty.call(direction,layout) ? layout : DEFAULT_LAYOUT;
 const games = [
   {id:'jeopardy',name:'Jeopardy!',meta:'Trivia · 1–3 players'},
   {id:'song-quiz',name:'Song Quiz',meta:'Music · 1–4 players'},
@@ -75,7 +77,7 @@ function partyInviteURL() {
 const initialParams = new URLSearchParams(location.search);
 const initialLayout = initialParams.get('layout');
 const state = {
-  layout:direction[initialLayout] ? initialLayout : 'line',
+  layout:resolveLayout(initialLayout),
   players:fakePlayers.slice(0,4).map(p=>({...p})),
   current:{...fakePlayers[0]},
   signedIn:true,
@@ -183,7 +185,7 @@ function bindHoverMenus() {
 }
 function setLayout(layout,{focus=false}={}) {
   window.PartyGameTiles?.close();
-  layout=direction[layout]?layout:'line';
+  layout=resolveLayout(layout);
   state.layout=layout;
   setMenu(null);
   $('#hub').dataset.layout=layout;
@@ -198,7 +200,7 @@ function setLayout(layout,{focus=false}={}) {
   $('#direction-title').textContent=direction[layout].title;
   $('#direction-copy').textContent=direction[layout].copy;
   const url=new URL(location.href);
-  if(layout==='line')url.searchParams.delete('layout');else url.searchParams.set('layout',layout);
+  if(layout===DEFAULT_LAYOUT)url.searchParams.delete('layout');else url.searchParams.set('layout',layout);
   history.replaceState(null,'',url);
   renderParty();
 }
@@ -476,7 +478,7 @@ window.addEventListener('popstate',()=>{
   const params=new URLSearchParams(location.search);
   const layout=params.get('layout');
   state.partyIcon=resolvePartyIcon(params.get('icon'));
-  setLayout(direction[layout]?layout:'line');
+  setLayout(resolveLayout(layout));
   if(params.get('icons')==='compare')partyIconComparison();
   else if(modal.classList.contains('party-icon-picker'))closeModal();
 });
