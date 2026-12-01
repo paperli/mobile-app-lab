@@ -41,3 +41,12 @@
 .mock-launch-back{background:#251b35;border-color:#56415f;color:#d4c7df}
 .mock-launch-back:hover:not(:disabled){background:#392842}
 .direction-note .mock-game-status{color:var(--sunshine);font-size:13px;margin-top:9px}
+
+/* Launch attribution belongs to the transition and clears before the lobby. */
+#bingo-launch-overlay{--launch-tile-half-height:calc(var(--launch-tile-width)*.28125)}
+.bingo-launch-caption{position:absolute;left:0;right:0;top:calc(50% + var(--launch-tile-half-height) + 32px);display:flex;align-items:center;justify-content:center;gap:12px;color:#f6efd8;white-space:nowrap;opacity:0}
+.bingo-launch-caption-avatar{display:block;width:39px;height:39px;border:2px solid #ffffff44;border-radius:50%;overflow:hidden;flex-shrink:0}
+.bingo-launch-caption-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.bingo-launch-caption strong{display:block;font-size:18px;font-weight:500}
+.bingo-launch-caption small{display:block;margin-top:5px;font-size:14px;color:#b6c6e5}
+@media(max-width:760px){.bingo-launch-caption{top:calc(50% + var(--launch-tile-half-height) + 26px);gap:10px}.bingo-launch-caption strong{font-size:15px}.bingo-launch-caption small{font-size:12px}.bingo-launch-caption-avatar{width:34px;height:34px}}
