@@ -28,7 +28,7 @@ The rows keep this exploration’s game selection while adopting `packages/tv/sr
 
 - Four initial fake players, with two more available through **Add player**. All six default to the actual Are You Smarter contestant avatars; Ken uses Cap Kid.
 - Current user pill in the party line and header bar, with separate keyboard targets for the profile portrait and account actions. Click-only **More actions** menu beside the current player in the expanded sidebar. Menus offer Manage Account, Leave Party, and Sign Out.
-- Sidebar can collapse to a portrait-only rail and expand again. Every circle opens a player profile while collapsed; expand for account actions; the preference stays with the current exploration session.
+- Sidebar starts as a portrait-only rail and can expand with the toggle. Every circle opens a player profile while collapsed; expand for account actions; the preference stays with the current exploration session.
 - Sidebar invite link uses native sharing when supported, with a clipboard fallback and selectable URL when copying is unavailable. Displayed, copied, and shared invitations use `https://weekend.com/party/<code>`. This prototype presents the intended URL format; the production party route is not provisioned by this Site.
 - Other players’ profile sheets are read-only; only the current user has **Edit profile**.
 - Party-avatar clicks open player profile sheets with most-played games, recently played games, three statistics, and interests. Activity is clearly labeled as seeded mock data, not real account history.

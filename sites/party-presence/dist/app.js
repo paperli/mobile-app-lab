@@ -79,7 +79,7 @@ const state = {
   players:fakePlayers.slice(0,4).map(p=>({...p})),
   current:{...fakePlayers[0]},
   signedIn:true,
-  sidebarCollapsed:false,
+  sidebarCollapsed:true,
   partyIcon:resolvePartyIcon(initialParams.get('icon')),
   shine:true,
   menu:null,
