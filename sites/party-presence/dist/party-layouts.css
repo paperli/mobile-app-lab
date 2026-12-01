@@ -56,5 +56,6 @@
   #hub{height:clamp(600px,calc((min(100vw,1760px) - 72px)*.5625),900px)}
   #hub>.hub-main{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   #hub>.party-sidebar{height:100%;overflow-y:auto;scrollbar-width:thin}
+  #hub>.party-sidebar[data-collapsed="true"]{overflow:visible}
 }
 @media(min-width:761px) and (max-width:1100px){#hub{height:clamp(600px,calc((100vw - 48px)*.5625),900px)}}
