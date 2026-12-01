@@ -19,7 +19,7 @@
   overlay.hidden = true;
   overlay.setAttribute('role','dialog');
   overlay.setAttribute('aria-label','Starting Bingo');
-  overlay.innerHTML = '<div class="bingo-launch-backdrop"></div><svg class="bingo-launch-split" aria-hidden="true" hidden><path></path></svg><div class="bingo-launch-source" aria-hidden="true" hidden><span><img alt=""></span></div><div class="bingo-launch-center"><div class="bingo-tile-flight"><div class="bingo-tile-backlit"><div class="bingo-launch-glow" aria-hidden="true"><div class="bingo-launch-ring-back"></div><div class="bingo-launch-ring-front"></div></div><img class="bingo-launch-tile" src="assets/bingo/tile.webp" width="1024" height="576" alt="Bingo game tile"></div></div></div>';
+  overlay.innerHTML = '<div class="bingo-launch-backdrop"></div><svg class="bingo-launch-split" aria-hidden="true" hidden><path></path></svg><div class="bingo-launch-source" aria-hidden="true" hidden><span><img alt=""></span></div><div class="bingo-launch-center"><div class="bingo-tile-flight"><div class="bingo-tile-backlit"><div class="bingo-launch-glow" aria-hidden="true"><div class="bingo-launch-ring-back"></div><div class="bingo-launch-ring-front"></div></div><img class="bingo-launch-tile" src="assets/bingo/tile.webp" width="1024" height="576" alt="Bingo game tile"></div></div></div><div class="bingo-launch-caption"></div>';
   hub.append(overlay);
   const backdrop = overlay.querySelector('.bingo-launch-backdrop');
   const glow = overlay.querySelector('.bingo-launch-glow');
@@ -30,6 +30,7 @@
   const split = overlay.querySelector('.bingo-launch-split');
   const splitPath = split.querySelector('path');
   const sourceBubble = overlay.querySelector('.bingo-launch-source');
+  const caption = overlay.querySelector('.bingo-launch-caption');
   let players = [];
   let currentId = 'ken';
   let phase = 'idle';
@@ -63,7 +64,7 @@
     backButton.disabled=value==='idle';
     backButton.textContent=['idle','lobby'].includes(value)?'Back to hub':'Cancel launch';
     readyButton.disabled=value!=='lobby';
-    launchNote.hidden=value==='idle';
+    launchNote.hidden=['idle','lobby'].includes(value);
     launchNote.textContent=activeActor && value!=='idle'?`${activeActor.name} ${value==='lobby'?'launched':'is launching'} Bingo.`:'';
   }
   function blockHub() {
@@ -179,6 +180,8 @@
     overlay.style.setProperty('--launch-tile-width',`${Math.min(360,frame.width*(frame.width<600?.72:.52),frame.height*.56)}px`);
     backdrop.style.opacity='0';
     glow.style.opacity='0';
+    caption.style.opacity='0';
+    caption.innerHTML=`<span class="bingo-launch-caption-avatar"><img src="${window.PartyAvatarBank.imageURL(actor.character)}" style="${window.PartyAvatarBank.imageStyle(actor.character)}" alt="" width="36" height="36"></span><span><strong>${escapeHTML(actor.name)} launched Bingo</strong><small>Getting the room ready</small></span>`;
     const dx=rect.left+rect.width/2-frame.left-frame.width/2;
     const dy=rect.top+rect.height/2-frame.top-frame.height/2;
     const startScale=Math.max(.08,Math.min(.4,rect.width/flight.getBoundingClientRect().height*.82));
@@ -192,6 +195,7 @@
           motion(backdrop,[{opacity:0},{opacity:.97}],{duration:180},token),
           motion(flight,[{opacity:0},{opacity:1}],{duration:180},token),
           motion(glow,[{opacity:0},{opacity:1}],{duration:180},token),
+          motion(caption,[{opacity:0},{opacity:1}],{duration:180},token),
         ]);
         setPhase('loading');
       }else{
@@ -231,6 +235,7 @@
         ]);
         sourceBubble.hidden=true;
         setPhase('loading');
+        motion(caption,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'},token).catch(()=>{});
         // Two complete shake-and-settle rounds. The rim follows the tile while
         // the diffuse halo counter-rotates slightly, then rests between rounds.
         await Promise.all([
@@ -263,12 +268,13 @@
         ],{duration:reduced?220:820,easing:'cubic-bezier(.4,0,.2,1)'},token),
         motion(backdrop,[{opacity:.97},{opacity:0}],{duration:reduced?220:820,easing:'ease-out'},token),
         motion(glow,[{opacity:1,transform:'scale(1)'},{opacity:0,transform:reduced?'scale(1)':'scale(1.5)'}],{duration:reduced?220:820},token),
+        motion(caption,[{opacity:1},{opacity:0}],{duration:reduced?160:260},token),
       ]);
       if(token!==run)return;
       overlay.hidden=true;
       cancelAnimations();
       setPhase('lobby');
-      live.textContent=`Bingo lobby is ready. ${actor.name} launched the game.`;
+      live.textContent='Bingo lobby is ready.';
       window.PartyBingoLobby.focus();
     }catch(error){
       if(token===run){backToHub();live.textContent='The launch was cancelled. You’re back at the hub.';}
