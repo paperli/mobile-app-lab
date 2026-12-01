@@ -2,6 +2,8 @@
 
 A real-time testbed for experimenting with mobile-to-TV game connection patterns using WebSocket communication. Control your TV screen from your mobile device with responsive haptic feedback and real-time synchronization.
 
+Explore the [party presence prototype](https://paperworkstud.io/mobile-app-lab/party-presence/) for three desktop party layouts, player profiles, and the Bingo launch flow. Its buildless source lives in `sites/party-presence/` and ships alongside the existing GitHub Pages prototypes.
+
 ## 🎮 Features
 
 - **TV Screen (1920x1080)**: Game hub interface with keyboard navigation

@@ -1,0 +1,80 @@
+{
+  "sourceRepository": "Mee Studio — little-me-mobile-game",
+  "sourceRevision": "2928b9f6689023b28dbf6dbcca75676a0160dc0c",
+  "pipeline": "server/jobs.mjs falProvider; fal-ai/nano-banana-2",
+  "purpose": "Static fictional party portraits for desktop hub layout exploration",
+  "portraits": [
+    {
+      "id": "fox",
+      "name": "Milo, the little fox",
+      "file": "fox.webp",
+      "source": "public/assets/portrait.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a143d9-eb14-79e2-9e39-f59f467ba446",
+      "prompt": "Original cozy life-simulation video game art, high-quality soft 3D clay and hand-painted wood, rounded simple shapes, warm natural light, soft ambient occlusion, gentle muted sage, buttercream, honey and terracotta colors. Charming and peaceful, polished game asset. No text, no watermark, no logos, no existing franchise characters. Square closeup portrait of an original adorable young orange fox villager with a round head, fluffy cream muzzle, tiny black oval eyes, pink cheeks, short ears and a calm little smile. Wearing a textured sage green knitted sweater with a cream collar. Head and shoulders centered with wide empty space around ears for a circular avatar crop. Soft butter yellow background, a couple of pale tiny daisies near bottom corners. Toy-like lovingly sculpted 3D render, whimsical character, eyes looking at viewer. No border, no frame.",
+      "transform": "Original Mee Studio portrait resized to 384 × 384 WebP",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "rabbit",
+      "name": "Poppy, the little rabbit",
+      "file": "rabbit.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a23020-ea0d-77a0-947b-f34824a1567b",
+      "prompt": "Original cozy life-simulation video game art, high-quality soft 3D clay and hand-painted wood, rounded simple shapes, warm natural light, soft ambient occlusion, gentle muted sage, buttercream, honey and terracotta colors. Charming and peaceful, polished game asset. No text, no watermark, no logos, no existing franchise characters. Square closeup portrait of an original adorable cream white rabbit villager with a round fluffy head, two short upright rounded ears with soft pink interiors, tiny black oval eyes, a round peach nose, pink cheeks, and a calm little smile. Wearing a lilac knitted sweater with a small cream collar. Head and shoulders centered with wide empty space around all ears for a circular avatar crop. The entire head and all ears must fit within the central 75 percent of the square. Soft muted pale lavender background, completely plain and uncluttered. Toy-like lovingly sculpted 3D render, whimsical character, eyes looking at viewer. No border, no frame, no props. Match the soft crafted toy visual language of Mee Studio's Milo fox portrait.",
+      "transform": "Generated via Mee Studio falProvider; centered 280/384 crop for consistent circle framing; 384 × 384 WebP",
+      "createdAt": "2026-12-01T05:43:22.985Z",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "bear",
+      "name": "Bram, the little bear",
+      "file": "bear.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a23020-ea45-7d22-9428-88f94b651d47",
+      "prompt": "Original cozy life-simulation video game art, high-quality soft 3D clay and hand-painted wood, rounded simple shapes, warm natural light, soft ambient occlusion, gentle muted sage, buttercream, honey and terracotta colors. Charming and peaceful, polished game asset. No text, no watermark, no logos, no existing franchise characters. Square closeup portrait of an original adorable honey brown bear cub villager with a round head, tiny rounded ears, a wide cream muzzle, tiny black oval eyes, dark brown oval nose, pink cheeks and a friendly little smile. Wearing a warm rusty orange knitted sweater with a cream collar. Head and shoulders centered with wide empty space around all ears for a circular avatar crop. The entire head and all ears must fit within the central 75 percent of the square. Soft muted pale sage green background, completely plain and uncluttered. Toy-like lovingly sculpted 3D render, whimsical character, eyes looking at viewer. No border, no frame, no props. Match the soft crafted toy visual language of Mee Studio's Milo fox portrait.",
+      "transform": "Generated via Mee Studio falProvider; centered 336/384 crop for consistent circle framing; 384 × 384 WebP",
+      "createdAt": "2026-12-01T05:43:25.975Z",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "cat",
+      "name": "Clover, the little cat",
+      "file": "cat.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a23021-1c4a-72e2-b675-9f2e3d2ce0e2",
+      "prompt": "Original cozy life-simulation video game art, high-quality soft 3D clay and hand-painted wood, rounded simple shapes, warm natural light, soft ambient occlusion, gentle muted sage, buttercream, honey and terracotta colors. Charming and peaceful, polished game asset. No text, no watermark, no logos, no existing franchise characters. Square closeup portrait of an original adorable soft gray tabby cat villager with a round head, short triangular ears, a cream muzzle, subtle dark gray forehead stripes, tiny black oval eyes, a peach nose, pink cheeks and a calm little smile. Wearing a mustard yellow knitted sweater with a cream collar. Head and shoulders centered with wide empty space around all ears for a circular avatar crop. The entire head and all ears must fit within the central 75 percent of the square. Soft muted pale sky blue background, completely plain and uncluttered. Toy-like lovingly sculpted 3D render, whimsical character, eyes looking at viewer. No border, no frame, no props. Match the soft crafted toy visual language of Mee Studio's Milo fox portrait.",
+      "transform": "Generated via Mee Studio falProvider; centered 336/384 crop for consistent circle framing; 384 × 384 WebP",
+      "createdAt": "2026-12-01T05:43:35.778Z",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "frog",
+      "name": "Fern, the little frog",
+      "file": "frog.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a23021-1c4a-72e2-b675-9f377bcfc5ec",
+      "prompt": "Original cozy life-simulation video game art, high-quality soft 3D clay and hand-painted wood, rounded simple shapes, warm natural light, soft ambient occlusion, gentle muted sage, buttercream, honey and terracotta colors. Charming and peaceful, polished game asset. No text, no watermark, no logos, no existing franchise characters. Square closeup portrait of an original adorable soft moss green frog villager with a wide round head, two small rounded raised eye humps, tiny black oval eyes, a pale cream lower face, round rosy peach cheeks and a friendly wide little smile. Wearing a light cream knitted sweater with a sage collar. Head and shoulders centered with wide empty space around all ears for a circular avatar crop. The entire head and all ears must fit within the central 75 percent of the square. Soft muted soft peach background, completely plain and uncluttered. Toy-like lovingly sculpted 3D render, whimsical character, eyes looking at viewer. No border, no frame, no props. Match the soft crafted toy visual language of Mee Studio's Milo fox portrait.",
+      "transform": "Generated via Mee Studio falProvider; centered 336/384 crop for consistent circle framing; 384 × 384 WebP",
+      "createdAt": "2026-12-01T05:43:36.132Z",
+      "width": 384,
+      "height": 384
+    },
+    {
+      "id": "penguin",
+      "name": "Pebble, the little penguin",
+      "file": "penguin.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a23021-43e0-74a2-8124-4b1c6646dce9",
+      "prompt": "Original cozy life-simulation video game art, high-quality soft 3D clay and hand-painted wood, rounded simple shapes, warm natural light, soft ambient occlusion, gentle muted sage, buttercream, honey and terracotta colors. Charming and peaceful, polished game asset. No text, no watermark, no logos, no existing franchise characters. Square closeup portrait of an original adorable baby penguin villager with a round charcoal gray head, broad soft ivory face patch, tiny black oval eyes, a small rounded orange beak, rosy pink cheeks and a calm little smile. Wearing a soft dusty blue knitted sweater with a cream collar. Head and shoulders centered with wide empty space around all ears for a circular avatar crop. The entire head and all ears must fit within the central 75 percent of the square. Soft muted pale butter yellow background, completely plain and uncluttered. Toy-like lovingly sculpted 3D render, whimsical character, eyes looking at viewer. No border, no frame, no props. Match the soft crafted toy visual language of Mee Studio's Milo fox portrait.",
+      "transform": "Generated via Mee Studio falProvider; resized to 384 × 384 WebP",
+      "createdAt": "2026-12-01T05:43:49.199Z",
+      "width": 384,
+      "height": 384
+    }
+  ]
+}
