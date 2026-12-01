@@ -37,7 +37,7 @@ const fakePlayers = [
 const direction = {
   line:{title:'Everyone has a place.',copy:'A circle for every friend, with your account anchored on the right. Hover your profile to peek inside.'},
   bar:{title:'A shared place, right from the top.',copy:'A solid header gives your people and the Weekend logo a place of their own. The game artwork starts below.'},
-  sidebar:{title:'The whole crew, always in view.',copy:'Just your people and a link to bring a friend. Find your account actions in the menu beside your name.'}
+  sidebar:{title:'The whole crew, always in view.',copy:'Your people, with an invitation for a friend. Find your account actions in the menu beside your name.'}
 };
 const games = [
   {id:'jeopardy',name:'Jeopardy!',meta:'Trivia · 1–3 players'},
@@ -131,9 +131,8 @@ function renderSidebar() {
     ?`<button class="sidebar-rejoin sidebar-recovery avatar-button" data-action="${state.signedIn?'rejoin':'sign-in'}" aria-label="${recoveryLabel}" title="${recoveryLabel}">${icon(state.signedIn?'plus':'person',20)}</button>`
     :`<button class="sidebar-rejoin join-back" data-action="${state.signedIn?'rejoin':'sign-in'}">${icon('plus',14)}${recoveryLabel}</button>`;
   const heading=`<div class="sidebar-heading">${collapsed?'':`<div class="sidebar-title-lockup"><img class="party-title-icon" src="${partyTitleIconURL()}" alt="" width="30" height="30"><h2 class="sidebar-party-title">Your party</h2></div>`}<button class="sidebar-toggle" id="sidebar-toggle" data-action="toggle-sidebar" aria-label="${collapsed?'Expand sidebar':'Collapse sidebar'}" title="${collapsed?'Expand sidebar':'Collapse sidebar'}" aria-expanded="${!collapsed}" aria-controls="sidebar-content">${icon(collapsed?'expand':'collapse',18)}</button></div>`;
-  const invite=!collapsed && state.players.length<6?`<button class="invite-slot" data-action="invite"><span>${icon('plus')}</span><span>A spot for a friend</span></button>`:'';
-  const share=collapsed?'':`<div class="sidebar-bottom"><div class="party-share-card"><button class="party-share-link" data-action="copy-invite" aria-label="Copy party invite link" title="${escapeHTML(partyInviteURL())}">weekend.com<wbr>/party/${PARTY_CODE}</button><button class="party-share-button" data-action="share-party" aria-label="Share party link" title="Share party link">${icon('share',19)}</button></div></div>`;
-  panel.innerHTML=`${heading}<div class="sidebar-content" id="sidebar-content"><div class="sidebar-members">${state.players.map(memberHTML).join('')}${recovery}${invite}</div>${share}</div>`;
+  const invite=!collapsed && state.players.length<6?`<button class="invite-slot" data-action="invite"><span>${icon('plus')}</span><span>Invite a friend</span></button>`:'';
+  panel.innerHTML=`${heading}<div class="sidebar-content" id="sidebar-content"><div class="sidebar-members">${state.players.map(memberHTML).join('')}${recovery}${invite}</div></div>`;
 }
 function toggleSidebar() {
   setMenu(null);
@@ -353,7 +352,8 @@ function rejoin() {
   state.menu=null;renderParty();showToast('Welcome back to the party.');
 }
 function invite() {
-  openModal(`<div class="modal-body">${modalHeading('Bring a friend.')}<p class="modal-copy">Share a link to this party, or add a fake player to try the joining moment.</p><label class="field-label" for="invite-link">Party invite link</label><input class="name-input invite-url-input" id="invite-link" value="${escapeHTML(partyInviteURL())}" readonly><div class="modal-buttons"><button class="modal-secondary" data-action="share-party">${icon('share')}Share link</button><button class="modal-primary" data-action="invite-fake" ${canAddPlayer()?'':'disabled'}>${icon('plus')}Add fake player</button></div></div>`);
+  const roomCode=PARTY_CODE.replace(/(\d{3})(?=\d)/g,'$1 ');
+  openModal(`<div class="modal-body">${modalHeading('Bring a friend.')}<p class="modal-copy">Friends can join at <strong>weekend.com/party</strong> with this room code.</p><div class="code-large" aria-label="Room code ${PARTY_CODE.split('').join(' ')}">${roomCode}</div><div class="modal-buttons"><button class="modal-primary" data-action="share-party">${icon('share')}Share link</button></div></div>`);
 }
 function showInviteLink() {
   if(modal.open && $('#invite-link')){$('#invite-link').focus();$('#invite-link').select();return;}
@@ -423,9 +423,7 @@ const actions={
   'save-profile':saveProfile,
   'restore-party-icon':()=>previewPartyIcon(DEFAULT_PARTY_ICON),
   'invite':invite,
-  'copy-invite':copyInvite,
-  'share-party':shareParty,
-  'invite-fake':()=>{closeModal();addPlayer()}
+  'share-party':shareParty
 };
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');
