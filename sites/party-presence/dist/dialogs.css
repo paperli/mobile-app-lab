@@ -25,3 +25,14 @@ dialog.player-profile-sheet{background:#0a0322}
 
 /* Edit profile: no title bar; the preview leads, Cancel / Save close it. */
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Edit profile: only the character grid scrolls when it overflows; the preview,
+   name field, the games (collection) row and Cancel / Save stay in place. */
+dialog.avatar-bank-editor[open]{display:flex;flex-direction:column;overflow:hidden}
+dialog.avatar-bank-editor #modal-content{flex:1;min-height:0;display:flex;flex-direction:column}
+dialog.avatar-bank-editor .modal-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+dialog.avatar-bank-editor .modal-body>*{flex:none}
+dialog.avatar-bank-editor .avatar-bank{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+dialog.avatar-bank-editor .avatar-bank .character-grid{flex:1 1 auto;min-height:96px;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px 16px;padding:4px;align-content:start;scrollbar-width:thin}
+dialog.avatar-bank-editor .avatar-editor-actions{position:static;box-shadow:none;background:none;padding-top:4px}
+dialog.avatar-bank-editor .avatar-bank>.avatar-collections{flex:none}
