@@ -44,12 +44,11 @@ the game* / *Maya ended the game*, then everyone lands on the real Weekend hub t
 `?embed=desk|phone&party=…`, desktop hub on a Mac and phone hub on an iPhone), **‹** during gameplay, or
 the Weekend logo on the hub; on the right a headset **mic** toggle (on / muted; while on, a canary-yellow ring is driven by the mic's input volume, not a canned animation: it grows as you speak louder and rests when you're quiet. With no real microphone in the prototype, the level is simulated;
 desktop shows the ⌘⇧M shortcut on hover) and the party's stacked circles, which
-open a menu listing every player, then **Invite a Friend**, **Edit Profile**,
+open a menu listing every player, then **Invite to Party**, **Edit Profile**,
 **Get Support** and **Leave Party** (in Bingo, the same as Sit Out). The circles run in one direction: you rightmost and fully shown,
 everyone else tucked leftwards in join order. A bar 720px or wider spreads up to 6
-circles; a narrower one stacks up to 4; the rest fold into a +N chip. On desktop
-**Invite** moves out of the menu onto the bar as a canary pill at the far right,
-icon-only when the bar is under 560px. Each bar is a CSS size container, so this
+circles; a narrower one stacks up to 4; the rest fold into a +N chip. Inviting lives
+only in the menu (**Invite to Party**); the bar has no Invite button. Each bar is a CSS size container, so this
 follows the bar's width, not the window's. The bar is a Weekend-midnight (`#0a0322`) strip and the game
 stacks below it, so no game content sits behind it. Cerebral Combat's character select in the
 friend's browser gets the desktop bar (✕ + the Cerebral Combat logo, mic, party, Invite); its landscape

@@ -357,10 +357,10 @@ export type BarMode = 'lobby' | 'game' | 'hub';
  * left: ✕ in a game lobby (asks “Exit the game?”: it ends the game for
  * everyone and the party heads back to the hub), ‹ during gameplay, the
  * Weekend logo on the hub. Right: the mic toggle, then the party's circles,
- * which open a menu listing every player plus Invite a Friend, Edit Profile,
+ * which open a menu listing every player plus Invite to Party, Edit Profile,
  * Get Support and Leave Party. Desktop adds the game logo after ✕ / ‹, a hover tooltip
- * with the mic shortcut, and moves Invite out of the menu onto the bar as a
- * pill at the far right (icon-only when the bar is narrow).
+ * with the mic shortcut. Inviting lives only in the party menu (Invite to Party);
+ * the bar has no Invite button.
  */
 export function TopBar({
   seats,
@@ -525,12 +525,10 @@ export function TopBar({
                     ))}
                   </ul>
                   <hr />
-                  {!desk && (
-                    <button type="button" role="menuitem" autoFocus={!menuOpen} onClick={pick(invite)}>
-                      <Svg d={Icon.invite} size={20} /> Invite a Friend
-                    </button>
-                  )}
-                  <button type="button" role="menuitem" autoFocus={desk && !menuOpen} onClick={pick(() => setNote('Opening your profile…'))}>
+                  <button type="button" role="menuitem" autoFocus={!menuOpen} onClick={pick(invite)}>
+                    <Svg d={Icon.invite} size={20} /> Invite to Party
+                  </button>
+                  <button type="button" role="menuitem" onClick={pick(() => setNote('Opening your profile…'))}>
                     <Svg d={Icon.profile} size={20} /> Edit Profile
                   </button>
                   <button type="button" role="menuitem" onClick={pick(() => setNote('Opening Weekend Support…'))}>
@@ -550,12 +548,6 @@ export function TopBar({
               </>
             )}
           </div>
-          {desk && (
-            <button type="button" className="kit-invite" aria-label="Invite a friend" onClick={invite}>
-              <Svg d={Icon.invite} size={20} />
-              <span className="kit-invite-label">Invite</span>
-            </button>
-          )}
         </div>
       </header>
       {note && (

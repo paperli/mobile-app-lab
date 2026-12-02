@@ -38,7 +38,7 @@ const direction = {
   sidebar:{title:'The whole crew, always in view.',copy:'Your people, with an invitation for a friend. Find your account actions in the menu beside your name.'},
   line:{title:'Everyone has a place.',copy:'A circle for every friend, with your account anchored on the right. Hover your profile to peek inside.'},
   bar:{title:'A shared place, right from the top.',copy:'A solid header gives your people and the Weekend logo a place of their own. The game artwork starts below.'},
-  topbar:{title:'One bar, in the hub and every game.',copy:'The Weekend top bar from our games, in its hub state: the logo on the left, then your mic and your party. The mic’s ring follows your input volume (simulated here), growing as you talk. Tap the circles for everyone in the party, Invite a Friend, Edit Profile and Get Support.'}
+  topbar:{title:'One bar, in the hub and every game.',copy:'The Weekend top bar from our games, in its hub state: the logo on the left, then your mic and your party. The mic’s ring follows your input volume (simulated here), growing as you talk. Tap the circles for everyone in the party, Invite to Party, Edit Profile and Get Support.'}
 };
 const DEFAULT_LAYOUT = 'sidebar';
 const resolveLayout = layout => Object.prototype.hasOwnProperty.call(direction,layout) ? layout : DEFAULT_LAYOUT;
@@ -155,7 +155,7 @@ function renderSidebar() {
     ?`<button class="sidebar-rejoin sidebar-recovery avatar-button" data-action="${state.signedIn?'rejoin':'sign-in'}" aria-label="${recoveryLabel}" title="${recoveryLabel}">${icon(state.signedIn?'plus':'person',20)}</button>`
     :`<button class="sidebar-rejoin join-back" data-action="${state.signedIn?'rejoin':'sign-in'}">${icon('plus',14)}${recoveryLabel}</button>`;
   const heading=`<div class="sidebar-heading">${collapsed?'':`<div class="sidebar-title-lockup"><img class="party-title-icon" src="${partyTitleIconURL()}" alt="" width="30" height="30"><h2 class="sidebar-party-title">Your party</h2></div>`}<button class="sidebar-toggle" id="sidebar-toggle" data-action="toggle-sidebar" aria-label="${collapsed?'Expand sidebar':'Collapse sidebar'}" title="${collapsed?'Expand sidebar':'Collapse sidebar'}" aria-expanded="${!collapsed}" aria-controls="sidebar-content">${icon(collapsed?'expand':'collapse',18)}</button></div>`;
-  const invite=!collapsed && state.players.length<6?`<button class="invite-slot" data-action="invite"><span>${icon('plus')}</span><span>Invite a friend</span></button>`:'';
+  const invite=!collapsed && state.players.length<6?`<button class="invite-slot" data-action="invite"><span>${icon('plus')}</span><span>Invite to Party</span></button>`:'';
   panel.innerHTML=`${heading}<div class="sidebar-content" id="sidebar-content"><div class="sidebar-members">${state.players.map(memberHTML).join('')}${recovery}${invite}</div></div>`;
 }
 function toggleSidebar() {

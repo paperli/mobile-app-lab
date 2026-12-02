@@ -65,7 +65,7 @@
     const menuId = `party-options-${key}`;
     const rows = players.map((p,i)=>`<li><button class="kit-menu-player" role="menuitem" data-edit="${esc(p.id)}">${portrait(p.character,i*1.1)}<b>${esc(p.name)}${p.id===current.id?' <i>(you)</i>':''}</b></button></li>`).join('');
     const join = currentIsIn ? '' : `<button class="join-back" data-action="rejoin">Join party</button>`;
-    const inviteItem = desk || players.length>=6 ? '' : `<button class="kit-menu-item" role="menuitem" data-action="invite">${svg(ICON.invite,20)}Invite a Friend</button>`;
+    const inviteItem = players.length>=6 ? '' : `<button class="kit-menu-item" role="menuitem" data-action="invite">${svg(ICON.invite,20)}Invite to Party</button>`;
     const dots = `<svg viewBox="0 0 12 4" width="10" height="4" aria-hidden="true">${ICON.dots}</svg>`;
     const trigger = desk
       ? `<div class="kit-party is-split" role="group" aria-label="Party: ${count}">
@@ -88,8 +88,7 @@
           ${currentIsIn?`<hr><button class="kit-menu-item is-danger" role="menuitem" data-action="leave-party">${svg(ICON.leave,20)}Leave Party</button>`:''}
         </div>
       </div>` : '';
-    const invitePill = desk && players.length<6 ? `<button class="kit-invite" data-action="invite" aria-label="Invite a friend">${svg(ICON.invite,20)}<span class="kit-invite-label">Invite</span></button>` : '';
-    return `<div class="kit-bar-end" data-menu-wrap="party-${key}">${join}${micHTML(mic,desk)}${party}${invitePill}</div>`;
+    return `<div class="kit-bar-end" data-menu-wrap="party-${key}">${join}${micHTML(mic,desk)}${party}</div>`;
   }
 
   /** Swap the mic button in place so the rest of the bar (and an open menu) stays put. */

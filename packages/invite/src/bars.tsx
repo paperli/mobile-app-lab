@@ -1,9 +1,8 @@
 // #top-bar: every state of the shared top bar, live, on phone, desktop and a
 // landscape game. Mirrors what the flows and the party-presence hub use:
 // lobby ✕ (Exit for everyone → back to the hub), gameplay ‹, hub logo, the mic
-// (canary voice pulse / muted), the stacking party with its ⋯ menu (Invite a
-// Friend on phones, Edit Profile, Get Support, Leave Party), the desktop Invite
-// pill, and Cerebral Combat's see-through 44px bar that taps to show/hide.
+// (canary voice pulse / muted), the stacking party with its ⋯ menu (Invite to
+// Party, Edit Profile, Get Support, Leave Party), and Cerebral Combat's see-through 44px bar that taps to show/hide.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { BingoCard, TopBar, type BarMode } from './bingo';
 import { PartyOverlay } from './fighter';
@@ -33,7 +32,7 @@ const PHONE: Demo[] = [
   { key: 'hub', title: 'Hub', note: 'The Weekend logo takes the left slot; nothing to close.', mode: 'hub' },
   { key: 'muted', title: 'Mic', note: 'A toggle. On, the canary ring is driven by your mic’s input volume, not a looping animation: it grows as you speak louder and rests when you’re quiet (the level is simulated in this prototype). Muted, it turns red and the headset is struck through.', mode: 'lobby', micOn: false },
   { key: 'big', title: 'Big party', note: 'You sit on the right, fully shown; everyone else tucks leftwards. A narrow bar stacks up to 4 circles and folds the rest into +N.', mode: 'hub', seats: BIG },
-  { key: 'menu', title: 'Party menu', note: 'The circles (with the ⋯ badge) open every player, then Invite a Friend, Edit Profile, Get Support and Leave Party.', mode: 'lobby', menuOpen: true, tall: true },
+  { key: 'menu', title: 'Party menu', note: 'The circles (with the ⋯ badge) open every player, then Invite to Party, Edit Profile, Get Support and Leave Party.', mode: 'lobby', menuOpen: true, tall: true },
   {
     key: 'screen',
     title: 'I’m on TV',
@@ -46,13 +45,13 @@ const PHONE: Demo[] = [
 ];
 
 const DESK: Demo[] = [
-  { key: 'lobby', title: 'Game lobby', note: '✕ exits for everyone and lands on the desktop hub. Invite sits on the bar as a canary pill.', mode: 'lobby', exit: true },
+  { key: 'lobby', title: 'Game lobby', note: '✕ exits for everyone and lands on the desktop hub.', mode: 'lobby', exit: true },
   { key: 'game', title: 'Gameplay', note: '‹ goes back out of the round.', mode: 'game' },
-  { key: 'hub', title: 'Hub', note: 'The Weekend logo on the left; the party and Invite on the right.', mode: 'hub' },
+  { key: 'hub', title: 'Hub', note: 'The Weekend logo on the left; the mic and the party on the right.', mode: 'hub' },
   { key: 'muted', title: 'Mic muted', note: 'Hover the mic for its shortcut. When it’s on, the ring follows your input volume (simulated here), so the party can see who’s talking.', mode: 'lobby', micOn: false },
   { key: 'big', title: 'Big party, wide bar', note: 'A bar 720px or wider spreads up to 6 circles; past that, the leftmost fold into +N.', mode: 'hub', seats: BIG },
-  { key: 'narrow', title: 'Big party, narrow bar', note: 'Under 720px the circles stack (4 max); under 560px Invite shrinks to an icon.', mode: 'hub', seats: BIG, narrow: true },
-  { key: 'menu', title: 'Party menu', note: 'Click your own circle (the one with the ⋯ badge) to open it. On desktop Invite lives on the bar, so the menu has every player, Edit Profile, Get Support and Leave Party.', mode: 'lobby', menuOpen: true, tall: true },
+  { key: 'narrow', title: 'Big party, narrow bar', note: 'Under 720px the circles stack (4 max).', mode: 'hub', seats: BIG, narrow: true },
+  { key: 'menu', title: 'Party menu', note: 'Click your own circle (the one with the ⋯ badge) to open it. It lists every player, then Invite to Party, Edit Profile, Get Support and Leave Party.', mode: 'lobby', menuOpen: true, tall: true },
 ];
 
 function Body({ mode, desk, tv }: { mode: BarMode; desk?: boolean; tv?: boolean }) {
@@ -178,10 +177,10 @@ export function TopBarStates() {
       </header>
       <h1>Top bar states</h1>
       <p className="home-lede">
-        One 56px Weekend-midnight bar for games and the hub, with 40px circle buttons. Left: ✕ in a game lobby, ‹ during gameplay, the Weekend logo on the hub. Right: the mic, the party’s circles (they open the menu) and, on desktop, Invite. The game stacks below the bar,
+        One 56px Weekend-midnight bar for games and the hub, with 40px circle buttons. Left: ✕ in a game lobby, ‹ during gameplay, the Weekend logo on the hub. Right: the mic, and the party’s circles (they open the menu). The game stacks below the bar,
         except in landscape games. Everything here is live: tap the buttons.
       </p>
-      <Section title="Phone" lede="The party stacks (you on the right, 4 max); Invite a Friend lives in the party menu.">
+      <Section title="Phone" lede="The party stacks (you on the right, 4 max); Invite to Party lives in the party menu.">
         <div className="tb-grid is-phone">
           {PHONE.map((d) => (
             <Frame key={d.key} d={d} />
@@ -192,7 +191,7 @@ export function TopBarStates() {
         title="Desktop"
         lede={
           <>
-            The same bar across the top of the page, with the game logo after ✕ / ‹ and Invite as a pill on the right. Each player circle is its own button: hover for the name, click for that player’s profile; your own circle (with the ⋯ badge) opens the party menu. Hover the mic for its shortcut; <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> (Ctrl+Shift+M on Windows) toggles the first bar’s mic.
+            The same bar across the top of the page, with the game logo after ✕ / ‹ and no Invite button: inviting lives in the party menu. Each player circle is its own button: hover for the name, click for that player’s profile; your own circle (with the ⋯ badge) opens the party menu. Hover the mic for its shortcut; <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> (Ctrl+Shift+M on Windows) toggles the first bar’s mic.
           </>
         }
       >

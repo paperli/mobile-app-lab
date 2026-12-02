@@ -574,7 +574,7 @@ const HUBS: Hub[] = [
 ];
 /** Earlier party-presence explorations, kept in a collapsed archive. */
 const HUB_ARCHIVE: Hub[] = [
-  { query: 'layout=sidebar', title: 'The sidebar', blurb: 'The whole crew always in view, in a rail that expands for account actions and Invite a friend.', art: 'img/hubs/sidebar.webp' },
+  { query: 'layout=sidebar', title: 'The sidebar', blurb: 'The whole crew always in view, in a rail that expands for account actions and Invite to Party.', art: 'img/hubs/sidebar.webp' },
   { query: 'layout=line', title: 'The party line', blurb: 'A circle for every friend across the top of the artwork, with your account anchored on the right.', art: 'img/hubs/line.webp' },
   { query: 'layout=bar', title: 'The header bar', blurb: 'A solid header gives the logo and your people a place of their own; the artwork starts below.', art: 'img/hubs/bar.webp' },
 ];
