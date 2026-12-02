@@ -1,0 +1,67 @@
+{
+  "title": "Back to the hub \u2014 clay icon grid",
+  "pipeline": "fal-ai/nano-banana-2, then fal-ai/birefnet (General Use Heavy); trimmed and fit to 256x256 WebP (204px subject)",
+  "style": "Same prompt template as design/party-icons (toy-clay, canary/coral/lavender/teal)",
+  "variants": [
+    {
+      "id": "home",
+      "file": "home.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a233e9-2336-7b82-8f40-b4447ddd026b",
+      "cutoutModel": "fal-ai/birefnet",
+      "cutoutRequestId": "01a233e9-4adb-74d0-90e2-78e407b3e830",
+      "prompt": "One original small video-game UI icon. Beautiful soft toy-clay 3D material, rounded chunky geometry, finely tactile soft texture, warm studio lighting and gentle ambient occlusion. Cheerful and polished, matching a cozy clay-animal avatar game. Saturated canary yellow, coral pink, lavender purple and teal palette. Compact centered composition with a strong clean silhouette that reads instantly at 48 to 64 pixels. The entire icon and all accent pieces fit inside the central 80 percent of the square with clear padding. Absolutely flat pure white background, no ground shadow, intended for transparent cutout. No scene, no floor, no border, no frame, no text, no letters, no numbers, no logos, no faces, no background decorations. Subject: A small chunky cozy house in three-quarter view, a coral-pink rounded roof, canary-yellow walls, a lavender round door and one teal round window. Simple and bold, like a home button.",
+      "createdAt": "2026-12-01T23:20:58.642Z"
+    },
+    {
+      "id": "ball",
+      "file": "ball.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a233e9-2332-7fa0-ad80-1e5825b6dd23",
+      "cutoutModel": "fal-ai/birefnet",
+      "cutoutRequestId": "01a233e9-4ad6-7b11-acf8-0da80639bccd",
+      "prompt": "One original small video-game UI icon. Beautiful soft toy-clay 3D material, rounded chunky geometry, finely tactile soft texture, warm studio lighting and gentle ambient occlusion. Cheerful and polished, matching a cozy clay-animal avatar game. Saturated canary yellow, coral pink, lavender purple and teal palette. Compact centered composition with a strong clean silhouette that reads instantly at 48 to 64 pixels. The entire icon and all accent pieces fit inside the central 80 percent of the square with clear padding. Absolutely flat pure white background, no ground shadow, intended for transparent cutout. No scene, no floor, no border, no frame, no text, no letters, no numbers, no logos, no faces, no background decorations. Subject: A single glossy round bingo ball in three-quarter view, coral pink with a wide white band around its middle and a plain teal dot in the center of the band, no markings.",
+      "createdAt": "2026-12-01T23:20:59.123Z"
+    },
+    {
+      "id": "trophy",
+      "file": "trophy.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a233e9-232f-74d1-a9ee-85ae181965b2",
+      "cutoutModel": "fal-ai/birefnet",
+      "cutoutRequestId": "01a233e9-4b81-75d0-8fed-f369200b555a",
+      "prompt": "One original small video-game UI icon. Beautiful soft toy-clay 3D material, rounded chunky geometry, finely tactile soft texture, warm studio lighting and gentle ambient occlusion. Cheerful and polished, matching a cozy clay-animal avatar game. Saturated canary yellow, coral pink, lavender purple and teal palette. Compact centered composition with a strong clean silhouette that reads instantly at 48 to 64 pixels. The entire icon and all accent pieces fit inside the central 80 percent of the square with clear padding. Absolutely flat pure white background, no ground shadow, intended for transparent cutout. No scene, no floor, no border, no frame, no text, no letters, no numbers, no logos, no faces, no background decorations. Subject: A short chunky rounded trophy cup in three-quarter view, canary yellow with two big loop handles, a coral-pink star on the front and a lavender round base.",
+      "createdAt": "2026-12-01T23:20:59.137Z"
+    },
+    {
+      "id": "tv",
+      "file": "tv.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a233e9-2337-7fd0-8015-2259e0d700c1",
+      "cutoutModel": "fal-ai/birefnet",
+      "cutoutRequestId": "01a233e9-4add-7e51-91f1-9f7605d97023",
+      "prompt": "One original small video-game UI icon. Beautiful soft toy-clay 3D material, rounded chunky geometry, finely tactile soft texture, warm studio lighting and gentle ambient occlusion. Cheerful and polished, matching a cozy clay-animal avatar game. Saturated canary yellow, coral pink, lavender purple and teal palette. Compact centered composition with a strong clean silhouette that reads instantly at 48 to 64 pixels. The entire icon and all accent pieces fit inside the central 80 percent of the square with clear padding. Absolutely flat pure white background, no ground shadow, intended for transparent cutout. No scene, no floor, no border, no frame, no text, no letters, no numbers, no logos, no faces, no background decorations. Subject: A chunky rounded retro television in three-quarter view, teal body, a soft lavender screen glowing gently, two coral knobs and short canary-yellow legs.",
+      "createdAt": "2026-12-01T23:20:59.476Z"
+    },
+    {
+      "id": "dice",
+      "file": "dice.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a233e9-2338-7143-b1a8-f2e8901d3056",
+      "cutoutModel": "fal-ai/birefnet",
+      "cutoutRequestId": "01a233e9-4d0b-7cd0-aed6-7be43254950b",
+      "prompt": "One original small video-game UI icon. Beautiful soft toy-clay 3D material, rounded chunky geometry, finely tactile soft texture, warm studio lighting and gentle ambient occlusion. Cheerful and polished, matching a cozy clay-animal avatar game. Saturated canary yellow, coral pink, lavender purple and teal palette. Compact centered composition with a strong clean silhouette that reads instantly at 48 to 64 pixels. The entire icon and all accent pieces fit inside the central 80 percent of the square with clear padding. Absolutely flat pure white background, no ground shadow, intended for transparent cutout. No scene, no floor, no border, no frame, no text, no letters, no numbers, no logos, no faces, no background decorations. Subject: Two chunky rounded dice tumbling together in three-quarter view, one canary yellow and one teal, with soft round lavender and coral pips.",
+      "createdAt": "2026-12-01T23:21:00.007Z"
+    },
+    {
+      "id": "controller",
+      "file": "controller.webp",
+      "model": "fal-ai/nano-banana-2",
+      "requestId": "01a233e9-2333-7571-a123-dd361169976e",
+      "cutoutModel": "fal-ai/birefnet",
+      "cutoutRequestId": "01a233e9-4e1d-77e1-8e22-ca342ece17e3",
+      "prompt": "One original small video-game UI icon. Beautiful soft toy-clay 3D material, rounded chunky geometry, finely tactile soft texture, warm studio lighting and gentle ambient occlusion. Cheerful and polished, matching a cozy clay-animal avatar game. Saturated canary yellow, coral pink, lavender purple and teal palette. Compact centered composition with a strong clean silhouette that reads instantly at 48 to 64 pixels. The entire icon and all accent pieces fit inside the central 80 percent of the square with clear padding. Absolutely flat pure white background, no ground shadow, intended for transparent cutout. No scene, no floor, no border, no frame, no text, no letters, no numbers, no logos, no faces, no background decorations. Subject: A chunky rounded game controller in three-quarter view, lavender purple body with a canary-yellow cross pad on the left and four round buttons in coral, teal, yellow and pink on the right.",
+      "createdAt": "2026-12-01T23:21:00.010Z"
+    }
+  ]
+}

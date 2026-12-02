@@ -12,13 +12,54 @@ Open http://localhost:4182. The sidebar is the preferred layout, appears first i
 
 Open `?layout=sidebar&icons=compare` to compare all six party-title icons together. The **Party icons** button in the exploration header always reopens the comparison. Each preview expands the sidebar and shows the icon at its actual title size. **Disco Sparkle** is the default. **Restore default** returns it, and all six options remain available to preview. Preview choices live only in the current session or the optional `icon=popper|balloons|hat|disco|horn|stars` URL parameter; there is no permanent selection or local storage.
 
+## The top bar
+
+`?layout=topbar` (**The top bar** tab) puts the Weekend top bar from the invite-link prototype (`packages/invite`, `TopBar` in `src/bingo.tsx`) on this hub, in its hub state. It's a 56px Weekend-midnight strip, and the hub content stacks below it. The Weekend logo sits on the left. On the right is a headset **mic** toggle (on, or muted in red). When it's on, a canary-yellow ring is driven by the mic's input volume, not a canned animation: it grows as you speak louder and rests when you're quiet. There's no real microphone here, so `top-bar.js` simulates the level with a speech-like envelope. Hovering the mic shows the ⌘⇧M / Ctrl+Shift+M shortcut, which works on this layout. Next to it are the party's stacked portraits with a small ⋯ badge, with the current player on top. They open a menu that lists every player (each row opens that player's profile), then **Invite a Friend** (phone only), **Edit Profile**, **Get Support** and **Leave Party** (with the usual confirmation). The bar stays pinned to the top of the hub while its shelves scroll. Portraits run in one direction: the current player is rightmost and fully shown, and everyone else tucks leftwards in join order. A bar 720px or wider spreads up to 6 portraits; a narrower bar stacks up to 4, and the rest fold into a +N chip. Each bar is a CSS size container, so this follows the bar's width rather than the window's. On desktop, **Invite** sits on the bar as a sunshine pill at the far right instead of in the menu. It turns icon-only under 560px and hides when the party is full. The portraits keep this hub's portrait shine, and the invite prototype's bar now uses the same shine. The bar lives in `top-bar.js` and `top-bar.css`.
+
+## Invite
+
+Every hub invite (the desktop Invite pill, the sidebar's Invite a friend, the phone menu's Invite a Friend) uses the same share content as the game invite in the invite-link prototype: a link preview card with the `weekend.com/party/<code>` link, and the share targets. It opens where you pressed it, in `invite-share.js` / `invite-share.css`:
+
+- **Desktop:** a popover anchored under the button, with Copy link, Messages, Mail and More (native share), and the room code as a fallback.
+- **Phone:** the iOS share sheet slides up inside the phone, with suggested people, apps, Copy Link and the room code.
+
+Escape, the ✕, or a press outside closes either one. Messages, Mail and the people are mocks that only show a toast; Copy uses the clipboard, with the selectable-link fallback.
+
+## Embed mode
+
+`?embed=desk` shows only the desktop hub and `?embed=phone` only the phone hub, filling the window with none of the exploration chrome (`embed.css`). `?party=Maya,Sam` seats that party, and the first name is you. The invite-link prototype uses this when a game ends and everyone lands back on the hub.
+
+## Two endpoints
+
+The desktop hub and the phone hub have their own addresses:
+
+- **Desktop hub:** `index.html` (Pages: `/party-presence/`), with `?layout=…`.
+- **Phone hub:** `phone.html` (Pages: `/party-presence/phone.html`). It has no desktop hub, layout tabs or Party icons: just the phone, its Try it controls and the party controls.
+
+`phone.html` is generated from `index.html` by `make-phone-page.py`; it only adds `data-view="phone"` and its own title. Edit `index.html`, then re-run the script. Old `?view=phone` links forward to `phone.html`. The **Desktop hub | Phone hub** switch at the top moves between the two. The phone uses the common iPhone mockup from the invite-link prototype: 414×868, 12px bezel, a 390×844 screen, side buttons and a home indicator. It is zoomed as a whole to fit the window.
+
+## Phone hub
+
+Below the desktop hub, an iPhone mock of the Weekend iOS Home (`Volley-Inc/weekend-games-ios`, `Home/`) wears the same top bar in its phone form. Its parts:
+
+- Status bar, then the 56px top bar: the Weekend logo, the mic, and the stacked party.
+- "Play on your TV" with category chips and the two-column game grid.
+- The "Don't see your game?" request card.
+- The Home / TV / Profile tab bar.
+
+Launching Bingo plays on the phone too (`phone-launch.js` / `phone-launch.css`). It runs in step with the desktop: the tile buds from the launcher's portrait in the phone's top bar, travels to the centre on the cobalt backlight, runs the same two shake-and-settle rounds with the "<name> launched Bingo" caption, then scales up and fades onto the phone Bingo lobby. Back to hub or Escape cancels both. The phone section has its own **Try it on the phone** controls (`phone-controls.js`): the player picker, Launch Bingo, Back to hub and Ready everyone, mirroring the bar above the desktop hub. The phone keeps a real 393×852 screen, so the whole Bingo lobby fits without scrolling, and the device is scaled down as a whole (CSS `zoom`) to fit the visible window, at most about 700px tall on screen. Launching from below the desktop hub never scrolls the page back up. Press **L** anywhere (except while typing or with a dialog open) to launch Bingo, or relaunch it from the lobby; both Launch buttons show the key. Dialogs started from the phone (Leave Party, player profiles, Edit Profile, Manage Account) open inside the phone with their own dimmed scrim, not over the whole page. On the phone, **Invite a Friend** stays in the party menu. The phone shares the hub's party, so adding a player, profile edits, leaving the party and the mic all show up in both bars.
+
 ## Bingo launch demo
 
-Choose a joined player in the exploration header and press **Launch Bingo**. The game tile buds from that player's actual avatar as a rounded bubble, with a short liquid neck and a squeeze/rebound on the portrait. It separates and unfolds into the full 16:9 tile on its way to the center of the hub preview frame while the hub dims and a cobalt-blue backlight appears. The centered tile is 360px wide at desktop size. The launch and lobby are absolute layers inside `#hub`, using frame-local coordinates and responsive container sizing. The surrounding Site stays visible and scrollable. On desktop, game shelves scroll inside a bounded hub viewport. It runs two 1.35-second shake-and-settle rounds, then scales up and fades with the backdrop to reveal the Bingo lobby. The full sequence takes about 5 seconds; reduced-motion preferences use a short fade without travel or shake.
+Choose a joined player in the **Try it** bar above the hub and press **Launch Bingo** (or **L**). The **‹ All prototypes** button at the top-left goes back to the prototype landing page. The game tile buds from that player's actual avatar as a rounded bubble, with a short liquid neck and a squeeze/rebound on the portrait. It separates and unfolds into the full 16:9 tile on its way to the center of the hub preview frame while the hub dims and a cobalt-blue backlight appears. The centered tile is 360px wide at desktop size. The launch and lobby are absolute layers inside `#hub`, using frame-local coordinates and responsive container sizing. The surrounding Site stays visible and scrollable. On desktop, game shelves scroll inside a bounded hub viewport. It runs two 1.35-second shake-and-settle rounds, then scales up and fades with the backdrop to reveal the Bingo lobby. The full sequence takes about 5 seconds; reduced-motion preferences use a short fade without travel or shake.
 
 The backlight adapts `arcade-tv/src/BacklitPanel.tsx` and `BacklitPanel.module.css` at `d07e9016f3427eb6ea3dbe373b71e96d8d0decb9`: a 64px-blurred diagonal halo, inset 24px beyond the card, and a 6px-blurred 4px rim. Its light/main/deep blues derive from Bingo’s #0055DD. Both layers rotate with the tile; the diffuse halo also gently counter-rotates and breathes during each shake, resting between rounds. The glow travels with the tile from the launching avatar.
 
-The lobby uses the actual Bingo stage/logo assets and carries the party roster and local readiness controls. Prototype-only actor selection, **Relaunch**, **Back to hub** / **Cancel launch**, **Ready everyone** live outside `#hub`; they are not part of the game screen. **Escape** or the external **Cancel launch** button interrupts the launch. Replay, cancellation, and return preserve the hub's party, current-user profile edits, icon choice, and layout. This is a local visual mock; no real game session or WebSocket event is launched.
+The game is the desktop and mobile Bingo lobby from the invite-link prototype (`packages/invite`, `BingoDesktopLobby` / `BingoPhoneLobby`), rebuilt in `bingo-desk.js` / `bingo-desk.css`. It replaces the earlier TV-style lobby. A party game starts on every device at once, so the desktop lobby fills the hub and the phone lobby fills the phone mock. Both share one state: the launcher hosts, and your I'm Ready, Sit Out and card count show on both. Each wears the Weekend top bar in its game state: ✕ and the Bingo logo, then the mic, the party and (desktop) Invite.
+
+**✕ ends the game for everyone.** It asks *Exit the game? This ends Bingo for everyone. The whole party heads back to the hub together.* (**Exit for everyone** / **Keep playing**; Escape keeps playing). Confirming shows a dark-out screen on every device: the TV hub's subscription-success treatment, with a 90% black radial scrim and a pop, then a rise of the art, heading and subtitle. It has a grid of six clay icons, *You ended the game* (or *Mia ended the game*, with her portrait) and *Heading back to the hub together…* with a progress bar. After about 2.6s everyone lands on the hub. The icons were generated on fal.ai with the party-icon prompt template (Nano Banana 2, then a BiRefNet cutout). They're in `assets/hub-return/` with `manifest.json`, and the masters and contact sheet are in `design/hub-return/`.
+
+The lobby uses the actual Bingo stage/logo assets. Prototype-only actor selection, **Relaunch**, **Back to hub** / **Cancel launch**, **Ready everyone** live outside `#hub`; they are not part of the game screen. **Escape** or the external **Cancel launch** button interrupts the launch. Replay, cancellation, and return preserve the hub's party, current-user profile edits, icon choice, and layout. This is a local visual mock; no real game session or WebSocket event is launched.
 
 ## Desktop tile behavior
 

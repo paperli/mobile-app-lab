@@ -1,0 +1,125 @@
+/* Bingo in-game (bingo-desk.js), ported from the invite-link prototype's
+   .bgd / .bg-* styles: stage blue, cream paper, brass buttons, Fredoka + Inter,
+   B-I-N-G-O column colours. */
+#bingo-lobby,#bingo-phone-lobby{--b-ink:#1c1b17;--cream:#f6efd8;--brass:#e8b44a;--plate:#00245c;--plate-l:#00307c;--stack-ring:#0a0322;font-family:Inter,system-ui,sans-serif;color:var(--cream)}
+#bingo-lobby{position:absolute;inset:0;z-index:85;animation:bk-fade .35s ease}
+#bingo-phone-lobby{position:absolute;left:0;right:0;top:54px;bottom:0;z-index:40;animation:bk-fade .35s ease}
+#bingo-lobby[hidden],#bingo-phone-lobby[hidden]{display:none}
+@keyframes bk-fade{from{opacity:0}}
+#bingo-lobby button,#bingo-phone-lobby button{font-family:inherit}
+
+/* Top bar, game state: ✕ + Bingo logo · mic · party · Invite (desktop). */
+.bk-bar{position:relative;z-index:5;flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;background:#0a0322;border-bottom:1px solid rgba(255,255,255,.08);container:kitbar / inline-size}
+.bk-bar.is-desk{padding:0 24px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.bk-bar-start{display:flex;align-items:center;gap:16px}
+.bk-logo{height:34px;width:auto}
+.bk-bar .header-party{gap:12px}
+
+/* Desktop lobby */
+.bk-desk{position:absolute;inset:0;display:flex;flex-direction:column;background:#003fa3;overflow:hidden}
+.bk-bg{position:absolute;inset:56px 0 0;width:100%;height:calc(100% - 56px);object-fit:cover;opacity:.85}
+.bk-desk::before{content:'';position:absolute;inset:56px 0 0;z-index:1;background:linear-gradient(rgba(0,32,80,.15),rgba(0,32,80,.55))}
+.bk-body{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:clamp(20px,3vw,36px);padding:18px clamp(20px,3vw,40px) 22px}
+.bk-me{display:flex;flex-direction:column;align-items:center;gap:12px;min-height:0;padding:16px 20px 20px;border-radius:22px;background:rgba(0,32,80,.88);box-shadow:inset 0 0 0 1px rgba(246,239,216,.14),0 18px 44px rgba(0,0,0,.34);overflow:auto;scrollbar-width:none}
+.bk-eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:rgba(246,239,216,.55)}
+.bk-name{margin:-4px 0 2px;display:flex;align-items:center;gap:10px;font-family:Fredoka,sans-serif;font-weight:700;font-size:26px}
+.bk-face{position:relative;flex:none;display:inline-block;border-radius:50%;overflow:hidden;background:#423c4b}
+.bk-face img{width:100%;height:100%;object-fit:cover;display:block}
+.bk-roster{display:flex;flex-direction:column;min-height:0;min-width:0}
+.bk-roster h2{margin:0 0 10px;font-size:15px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#ffda0a}
+.bk-roster ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(52px,1fr);gap:10px;flex:1;min-height:0}
+.bk-dseat{display:flex;align-items:center;gap:13px;min-width:0;padding:6px 14px;border-radius:18px;background:linear-gradient(var(--plate-l),var(--plate));box-shadow:inset 0 0 0 1px rgba(246,239,216,.12),0 12px 30px rgba(0,0,0,.3);animation:bk-seat-in .5s var(--ease) both}
+.bk-dseat>span:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.bk-dseat b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Fredoka,sans-serif;font-weight:600;font-size:19px}
+.bk-dseat small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:1px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:rgba(246,239,216,.65);white-space:nowrap}
+.bk-dseat.is-me{box-shadow:inset 0 0 0 2px #ffda0a,0 12px 30px rgba(0,0,0,.3)}
+.bk-dseat.is-me small{background:#ffda0a;color:var(--b-ink)}
+.bk-dseat.is-open{animation:none}
+.bk-dseat.is-open>b{font-family:Inter,sans-serif;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(246,239,216,.4)}
+@keyframes bk-seat-in{from{opacity:0;transform:translateY(6px)}}
+.bk-empty{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:700;font-size:19px;color:rgba(246,239,216,.4);background:rgba(246,239,216,.08)}
+.bk-sign{align-self:center;margin:14px 0 0;padding:9px 26px;border-radius:999px;background:rgba(0,36,92,.75);color:rgba(246,239,216,.75);font-size:15px;font-weight:600}
+.bk-seat-face{position:relative;display:inline-grid;flex:none}
+.bk-seat-face.is-out .bk-face{opacity:.4;filter:grayscale(1)}
+.bk-crown{position:absolute;top:-7px;right:-5px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.bk-tick{position:absolute;right:-3px;bottom:-3px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#3fb871;color:#fff;box-shadow:0 0 0 2px #0a3a8a}
+
+/* Card, stack, stepper, dock */
+.bk-card-stack{position:relative;width:100%;max-width:270px}
+.bk-card-back{position:absolute;inset:0;border-radius:18px;background:#fbf6e6;box-shadow:inset 0 0 0 3px #4c6ef5,0 8px 18px rgba(0,0,0,.3)}
+.bk-card-back:nth-child(2){box-shadow:inset 0 0 0 3px #f72149,0 8px 18px rgba(0,0,0,.3)}
+.bk-card-back:nth-child(3){box-shadow:inset 0 0 0 3px #58bf3d,0 8px 18px rgba(0,0,0,.3)}
+.bk-card{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:8px 8px 10px;border-radius:18px;background:#fbf6e6;box-shadow:0 8px 18px rgba(0,0,0,.3),inset 0 0 0 4px #f6efd8}
+.bk-card-head{border-radius:7px;padding:3px 0;text-align:center;font-weight:800;font-size:14px;color:#f9f4e3}
+.bk-card-head:nth-child(2){color:var(--b-ink)}
+.bk-cell{height:34px;border-radius:10px;background:#fffdf5;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:600;font-size:16px;color:var(--b-ink);box-shadow:inset 0 0 0 1px rgba(28,27,23,.08)}
+.bk-cell.is-free{background:rgba(232,180,74,.3);font-family:Inter,sans-serif;font-weight:800;font-size:11px}
+.bk-card.is-phone .bk-cell{height:38px;font-size:17px}
+.bk-stepper{display:flex;align-items:center;gap:18px}
+.bk-stepper button{width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(246,239,216,.38);background:none;color:var(--cream);font-weight:700;font-size:22px}
+.bk-stepper button:disabled{opacity:.3}
+.bk-stepper b{min-width:80px;text-align:center;font-family:Fredoka,sans-serif;font-weight:700;font-size:20px}
+.bk-dock{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.bk-primary{width:100%;min-height:54px;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:18px;background:linear-gradient(#f0c263,#e8b44a);color:var(--b-ink);font-family:Fredoka,sans-serif!important;font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 5px 0 #b9852b,0 14px 30px rgba(0,0,0,.3)}
+.bk-primary:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #b9852b}
+.bk-ready.is-on{background:linear-gradient(#5fd38d,#3fb871);box-shadow:0 4px 0 #2a8a52;color:#0d2a19}
+.bk-caption{margin:-2px 0 0;min-height:20px;text-align:center;font-size:13px;font-weight:600;color:rgba(246,239,216,.72)}
+.bk-secondary{width:100%;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;border:1.5px solid rgba(246,239,216,.3);background:transparent;color:rgba(246,239,216,.85);font-weight:700;font-size:15px}
+.bk-secondary:hover{border-color:rgba(246,239,216,.6)}
+
+/* Phone lobby */
+.bk-phone{position:absolute;inset:0;display:flex;flex-direction:column;background:#002050;overflow:hidden}
+/* Players up top, the card centred in the room left, the dock pinned above the home indicator. */
+.bk-phone-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 16px 30px;overflow-y:auto;scrollbar-width:none}
+.bk-phone-mid{flex:1;min-height:min-content;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.bk-phone-body .bk-dock{margin-top:auto}
+/* Invite friends, inside the Players panel (as in the invite-link prototype's phone lobby). */
+.bk-invite-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;min-height:40px;margin:12px auto 0;padding:0 18px 0 14px;border-radius:999px;background:linear-gradient(#f0c263,#e8b44a);color:#1c1b17;font-family:Inter,sans-serif;font-weight:800;font-size:15px;box-shadow:0 3px 0 #b9852b}
+.bk-invite-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #b9852b}
+.bk-proster{align-self:stretch;padding:12px 12px 14px;border-radius:18px;background:linear-gradient(var(--plate-l),var(--plate));box-shadow:inset 0 0 0 1px rgba(246,239,216,.12)}
+.bk-proster-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.bk-proster h2{margin:0;font-family:Fredoka,sans-serif;font-size:18px;font-weight:600}
+.bk-proster-top span{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#ffda0a}
+.bk-proster ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.bk-pseat{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.bk-pseat b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Fredoka,sans-serif;font-weight:600;font-size:13px}
+.bk-pseat.is-open b{font-family:Inter,sans-serif;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(246,239,216,.4);line-height:17px}
+.bk-pseat .bk-empty{width:46px;height:46px}
+.bk-phone .bk-card-stack{max-width:300px}
+.bk-phone .bk-tick{box-shadow:0 0 0 2px #002050}
+
+/* Exit the game? */
+.bk-confirm{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:24px;background:rgba(0,8,30,.62);animation:bk-fade .2s}
+.bk-confirm-card{width:min(100%,360px);padding:24px 22px 20px;border-radius:22px;background:#fbf6e6;color:var(--b-ink);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:bk-pop .3s var(--ease)}
+.bk-confirm-card h3{margin:0 0 8px;font-family:Fredoka,sans-serif;font-size:24px;font-weight:700}
+.bk-confirm-card p{margin:0 0 20px;font-size:15px;line-height:1.4;color:rgba(28,27,23,.72)}
+.bk-confirm-actions{display:grid;gap:10px}
+.bk-danger{min-height:48px;border-radius:14px;background:#d6334a;color:#fff;font-weight:700;font-size:16px}
+.bk-stay{min-height:48px;border-radius:14px;border:1.5px solid rgba(28,27,23,.2);background:none;color:var(--b-ink);font-weight:700;font-size:16px}
+@keyframes bk-pop{from{opacity:0;transform:scale(.94)}}
+
+/* Back to the hub: the TV hub's success-modal treatment (90% black radial
+   scrim, art that pops, a bold heading and grey subtitle that rise in turn),
+   with a grid of clay icons from assets/hub-return/. */
+.bk-return{position:absolute;inset:0;z-index:96;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,4vh,32px);padding:24px;opacity:0;transition:opacity .42s ease;font-family:Repro,Arial,sans-serif;color:#fff;text-align:center}
+.bk-return.is-in{opacity:1}
+.bk-return.is-out{opacity:0}
+.bk-return-scrim{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(0,0,0,.9) 0%,rgba(0,0,0,.9) 52%,rgba(0,0,0,.75) 100%)}
+.bk-return-grid{position:relative;display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(8px,1.4vw,14px);width:min(230px,56%)}
+.bk-tile{aspect-ratio:1;display:grid;place-items:center;border-radius:24%;background:radial-gradient(120% 120% at 30% 20%,color-mix(in srgb,var(--tile) 100%,#fff 22%),var(--tile) 60%,color-mix(in srgb,var(--tile) 80%,#000 20%));box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.45);animation:bk-tile-in .6s var(--ease) both,bk-tile-bob 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * 90ms + 120ms),calc(var(--i) * 180ms + 800ms)}
+.bk-tile img{width:82%;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25));animation:bk-icon-wiggle 2.4s ease-in-out infinite;animation-delay:calc(var(--i) * 180ms + 800ms)}
+@keyframes bk-tile-in{0%{opacity:0;transform:scale(.4) rotate(-12deg)}70%{transform:scale(1.08) rotate(3deg)}100%{opacity:1;transform:none}}
+@keyframes bk-tile-bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@keyframes bk-icon-wiggle{0%,100%{rotate:0deg}25%{rotate:-6deg}75%{rotate:6deg}}
+.bk-return-copy{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px}
+.bk-return-by{margin-bottom:4px;border-radius:50%;box-shadow:0 0 0 3px #ffda0a;animation:bk-rise .6s var(--ease) .38s both}
+.bk-return h2{margin:0;font-size:clamp(24px,3.2vw,40px);line-height:1.15;font-weight:700;animation:bk-rise .62s var(--ease) .46s both}
+.bk-return p{margin:0;font-size:clamp(15px,1.7vw,22px);color:#b3b1b5;animation:bk-rise .62s var(--ease) .6s both}
+.bk-return-bar{width:140px;height:4px;margin-top:10px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;animation:bk-rise .62s var(--ease) .7s both}
+.bk-return-bar i{display:block;height:100%;width:100%;background:#ffda0a;transform-origin:left;animation:bk-bar linear both;animation-delay:.5s}
+@keyframes bk-rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes bk-bar{from{transform:scaleX(0)}}
+.bk-return.is-phone{top:54px;z-index:60}
+.bk-return.is-phone .bk-return-grid{width:min(190px,56%)}
+@media(prefers-reduced-motion:reduce){.bk-tile,.bk-tile img,.bk-return h2,.bk-return p,.bk-return-by,.bk-return-bar{animation:none}}
+@media(max-width:900px){.bk-body{grid-template-columns:minmax(0,1fr)}.bk-roster ul{grid-template-columns:repeat(2,minmax(0,1fr))}}

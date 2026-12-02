@@ -37,7 +37,8 @@ const fakePlayers = [
 const direction = {
   sidebar:{title:'The whole crew, always in view.',copy:'Your people, with an invitation for a friend. Find your account actions in the menu beside your name.'},
   line:{title:'Everyone has a place.',copy:'A circle for every friend, with your account anchored on the right. Hover your profile to peek inside.'},
-  bar:{title:'A shared place, right from the top.',copy:'A solid header gives your people and the Weekend logo a place of their own. The game artwork starts below.'}
+  bar:{title:'A shared place, right from the top.',copy:'A solid header gives your people and the Weekend logo a place of their own. The game artwork starts below.'},
+  topbar:{title:'One bar, in the hub and every game.',copy:'The Weekend top bar from our games, in its hub state: the logo on the left, then your mic and your party. The mic’s ring follows your input volume (simulated here), growing as you talk. Tap the circles for everyone in the party, Invite a Friend, Edit Profile and Get Support.'}
 };
 const DEFAULT_LAYOUT = 'sidebar';
 const resolveLayout = layout => Object.prototype.hasOwnProperty.call(direction,layout) ? layout : DEFAULT_LAYOUT;
@@ -86,8 +87,29 @@ const state = {
   shine:true,
   menu:null,
   newest:null,
-  game:'jeopardy'
+  game:'jeopardy',
+  mic:true
 };
+/* Embed mode, used by the invite-link prototype when a game ends and everyone
+   lands back on the hub: ?embed=desk shows only the desktop hub, ?embed=phone
+   only the phone hub, with no exploration chrome. ?party=Maya,Sam seats that
+   party (the first name is you). */
+const EMBED=['desk','phone'].includes(initialParams.get('embed'))?initialParams.get('embed'):null;
+if(EMBED)document.documentElement.dataset.embed=EMBED;
+/* Two endpoints: index.html is the desktop hub, phone.html the phone hub
+   (phone.html is index.html with data-view="phone"; see make-phone-page.py).
+   Old ?view=phone links forward to phone.html. */
+if(!EMBED && initialParams.get('view')==='phone' && document.documentElement.dataset.view!=='phone'){
+  const to=new URL('phone.html',location.href);initialParams.forEach((v,k)=>{if(k!=='view')to.searchParams.set(k,v);});location.replace(to);
+}
+const VIEW=document.documentElement.dataset.view==='phone'?'phone':'desktop';
+if(!EMBED)document.documentElement.dataset.view=VIEW;
+document.querySelectorAll('.view-switch a').forEach(a=>{if(a.dataset.view===VIEW)a.setAttribute('aria-current','page');});
+const partyNames=(initialParams.get('party')||'').split(',').map(n=>n.trim().slice(0,24)).filter(Boolean).slice(0,6);
+if(partyNames.length){
+  state.players=partyNames.map((name,i)=>({...fakePlayers[i],name}));
+  state.current={...state.players[0]};
+}
 let toastTimer, joinTimer, newestTimer, menuCloseTimer;
 let pinnedMenu = null;
 let modalDraft = null;
@@ -147,13 +169,18 @@ function renderParty() {
   const currentIsIn=state.players.some(p=>p.id==='ken');
   const friends=state.players.filter(p=>p.id!=='ken');
   let partyHTML='';
-  if(state.layout!=='sidebar'){
+  if(state.layout==='topbar'){
+    partyHTML=window.PartyTopBar.markup({key:'desk',desk:true,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu==='party-desk',portrait});
+  } else if(state.layout!=='sidebar'){
     partyHTML=`<div class="party-row">${friends.map(avatarButton).join('')}</div>`;
     if(!currentIsIn && state.signedIn)partyHTML+=`<button class="join-back" data-action="rejoin">${icon('plus',14)}Join party</button>`;
     partyHTML+=accountHTML();
   }
   $('#header-party').hidden=state.layout==='sidebar';
   $('#header-party').innerHTML=partyHTML;
+  // The phone hub always wears the top bar, whatever the desktop layout.
+  const phoneParty=$('#phone-bar-party');
+  if(phoneParty)phoneParty.innerHTML=window.PartyTopBar.markup({key:'phone',desk:false,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu==='party-phone',portrait});
   renderSidebar();
   $('#hero-player-note').textContent=state.players.length?`${state.players.length} friends. One game night.`:'Your next game night starts here.';
   $('#demo-count').textContent=`${state.players.length} / 6`;
@@ -162,6 +189,7 @@ function renderParty() {
   $('#add-player').innerHTML=canAdd?icon('plus')+'Add player':icon('check')+(state.players.length>=6?'Party’s full':'Everyone’s here');
   bindHoverMenus();
   window.PartyLaunchDemo?.sync(state.players,state.current.id);
+  window.PartyBingoLobby?.refresh?.();
 }
 function setMenu(menu,{focus=false}={}) {
   clearTimeout(menuCloseTimer);
@@ -170,7 +198,12 @@ function setMenu(menu,{focus=false}={}) {
   const account=$('.account-menu');
   if(account)account.hidden=menu!=='account';
   $('.account-trigger')?.setAttribute('aria-expanded',String(menu==='account'));
-  if(focus){pinnedMenu=menu;account?.querySelector('[role="menuitem"]')?.focus();}
+  ['desk','phone','game-desk','game-phone'].forEach(key=>{
+    const list=$(`#party-options-${key}`);
+    if(list)list.hidden=menu!==`party-${key}`;
+    $(`.kit-party[data-bar="${key}"]`)?.setAttribute('aria-expanded',String(menu===`party-${key}`));
+  });
+  if(focus){pinnedMenu=menu;(menu?.startsWith('party-')?$(`#party-options-${menu.slice(6)}`):account)?.querySelector('[role="menuitem"]')?.focus();}
 }
 function bindHoverMenus() {
   document.querySelectorAll('[data-menu-wrap]').forEach(wrap=>{
@@ -251,6 +284,14 @@ function resetParty() {
   clearTimeout(joinTimer);clearTimeout(newestTimer);
   renderParty();showToast('The original crew is back.');
 }
+/* Dialogs started from the phone hub open inside the phone, not over the page. */
+let lastPress=null;
+document.addEventListener('pointerdown',e=>{lastPress=e.target},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')lastPress=e.target},true);
+function phoneFor(){
+  const origin=lastPress?.isConnected?lastPress:document.activeElement;
+  return origin?.closest?.('.phone-screen')||null;
+}
 function openModal(html,{className='',returnFocus=null}={}) {
   window.PartyGameTiles?.close();
   if(!modal.open || returnFocus){
@@ -264,7 +305,18 @@ function openModal(html,{className='',returnFocus=null}={}) {
   modal.classList.toggle('avatar-bank-editor',className==='avatar-bank-editor');
   modal.classList.toggle('avatar-catalog',className==='avatar-catalog');
   $('#modal-content').innerHTML=html;
-  if(!modal.open)modal.showModal();
+  if(!modal.open){
+    const phone=phoneFor();
+    if(phone){
+      const scrim=document.createElement('div');
+      scrim.className='phone-modal-scrim';
+      scrim.addEventListener('click',closeModal);
+      phone.append(scrim,modal);
+      modal.classList.add('in-phone');
+      modal.show();
+      modal.querySelector('[autofocus], button, input')?.focus();
+    }else modal.showModal();
+  }
 }
 function modalHeading(title) {
   return `<div class="modal-top"><h2 id="modal-title">${title}</h2><button class="icon-button" data-action="close-modal" aria-label="Close dialog">${icon('close',20)}</button></div>`;
@@ -273,6 +325,11 @@ function closeModal() {
   const wasIconPicker=modal.classList.contains('party-icon-picker');
   document.body.append($('#toast'));
   modal.close();modalDraft=null;
+  if(modal.classList.contains('in-phone')){
+    modal.classList.remove('in-phone');
+    modal.previousElementSibling?.classList.contains('phone-modal-scrim') && modal.previousElementSibling.remove();
+    document.body.append(modal);
+  }
   modal.classList.remove('party-icon-picker','player-profile-sheet','avatar-bank-editor','avatar-catalog');
   if(wasIconPicker){
     const url=new URL(location.href);
@@ -353,7 +410,25 @@ function rejoin() {
   }
   state.menu=null;renderParty();showToast('Welcome back to the party.');
 }
-function invite() {
+/** Invite: the game invite's share content, contextual to where it was pressed
+    (share sheet in the phone hub, popover under the button on desktop). */
+function invite(trigger) {
+  setMenu(null);
+  window.PartyGameTiles?.close();
+  if(modal.open)closeModal();
+  // From the phone menu, the sheet opens from the party button the menu belonged to.
+  const anchor=trigger?.closest('.kit-menu') ? trigger.closest('.kit-more')?.querySelector('.kit-party') : trigger;
+  window.PartyInviteShare.open({
+    hostName:state.current.name,
+    url:partyInviteURL(),
+    code:PARTY_CODE.replace(/(\d{3})(?=\d)/g,'$1 '),
+    image:`assets/hero-${state.game}.webp`,
+    copy:copyInvite,
+    share:shareParty,
+    toast:showToast
+  },anchor);
+}
+function inviteModal() {
   const roomCode=PARTY_CODE.replace(/(\d{3})(?=\d)/g,'$1 ');
   openModal(`<div class="modal-body">${modalHeading('Bring a friend.')}<p class="modal-copy">Friends can join at <strong>weekend.com/party</strong> with this room code.</p><div class="code-large" aria-label="Room code ${PARTY_CODE.split('').join(' ')}">${roomCode}</div><div class="modal-buttons"><button class="modal-primary" data-action="share-party">${icon('share')}Share link</button></div></div>`);
 }
@@ -407,6 +482,12 @@ function previewGame(id) {
   openModal(`<div class="modal-body">${modalHeading(game.name)}<img class="modal-game-art" src="${game.tile || `assets/tile-${game.id}.webp`}" alt="${game.name}"><p class="modal-copy">${game.meta}. Your party of ${state.players.length} is here for game night.</p><div class="modal-game-actions">${['jeopardy','song-quiz','wheel-of-fortune'].includes(id)?`<button class="modal-primary" data-feature-game="${id}">Feature on the hub</button>`:''}<button class="modal-secondary" data-action="close-modal">Keep exploring</button></div><p class="modal-fine-print">Game preview only. This exploration is all about the party.</p></div>`);
 }
 
+function toggleMic() {
+  state.mic=!state.mic;
+  window.PartyTopBar.setMic(state.mic);
+  window.PartyTopBar.voice(state.mic);
+  showToast(state.mic?'Mic on':'Mic muted');
+}
 function toggleMenu(menu) {
   if(pinnedMenu===menu){setMenu(null);return;}
   setMenu(menu);pinnedMenu=menu;
@@ -425,6 +506,9 @@ const actions={
   'save-profile':saveProfile,
   'restore-party-icon':()=>previewPartyIcon(DEFAULT_PARTY_ICON),
   'invite':invite,
+  'toggle-party':button=>toggleMenu(`party-${button.dataset.bar}`),
+  'toggle-mic':toggleMic,
+  'get-support':()=>{setMenu(null);showToast('Opening Weekend Support…');},
   'share-party':shareParty
 };
 document.addEventListener('click',e=>{
@@ -439,7 +523,7 @@ document.addEventListener('click',e=>{
   if(button.dataset.openGame)return previewGame(button.dataset.openGame);
   if(button.dataset.game)return changeHero(button.dataset.game);
   if(button.dataset.featureGame){changeHero(button.dataset.featureGame);closeModal();return}
-  if(button.dataset.action && actions[button.dataset.action])return actions[button.dataset.action]();
+  if(button.dataset.action && actions[button.dataset.action])return actions[button.dataset.action](button);
   if(!button.closest('[data-menu-wrap]'))setMenu(null);
 });
 document.addEventListener('keydown',e=>{
@@ -450,10 +534,15 @@ document.addEventListener('keydown',e=>{
     const next=e.key==='Home'?0:e.key==='End'?layouts.length-1:(index+(e.key==='ArrowRight'?1:layouts.length-1))%layouts.length;
     setLayout(layouts[next],{focus:true});return;
   }
+  if(e.key==='Escape' && modal.open && modal.classList.contains('in-phone')){e.preventDefault();closeModal();return;}
   if(e.key==='Escape' && !modal.open){
     const wasOpen=state.menu;setMenu(null);
     if(wasOpen==='account')$('.account-trigger')?.focus();
+    if(wasOpen?.startsWith('party-'))$(`.kit-party[data-bar="${wasOpen.slice(6)}"]`)?.focus();
   }
+  if(state.layout==='topbar' && window.PartyTopBar.isMicShortcut(e) && !e.target.closest('input,textarea')){e.preventDefault();toggleMic();return;}
+  const partyButton=e.target.closest('.kit-party');
+  if(e.key==='ArrowDown' && partyButton){e.preventDefault();setMenu(`party-${partyButton.dataset.bar}`,{focus:true});}
   if(e.key==='ArrowDown' && e.target.closest('.account-trigger')){e.preventDefault();setMenu('account',{focus:true});}
   const menu=e.target.closest('[role="menu"]');
   if(menu && ['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
@@ -484,8 +573,11 @@ window.addEventListener('popstate',()=>{
 });
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 $('#popular-games').innerHTML=[...games.slice(0,3),games.find(game=>game.id==='bingo'),games[3]].map(gameTile).join('');
+const phoneTile=game=>`<button class="ph-tile" data-open-game="${game.id}" aria-label="${escapeHTML(game.name)}"><img src="${game.tile || `assets/tile-${game.id}.webp`}" alt="" width="800" height="450" loading="lazy"><span>${escapeHTML(game.name)}</span></button>`;
+if($('#phone-games'))$('#phone-games').innerHTML=games.map(phoneTile).join('');
 $('#party-games').innerHTML=[games[5],games[3],games[6],games[7],games[8],games[9]].map(gameTile).join('');
 setLayout(state.layout);
+window.PartyTopBar.voice(state.mic);
 if(new URLSearchParams(location.search).get('code')===PARTY_CODE)showToast('Welcome to the party exploration.');
 if(initialParams.get('icons')==='compare')partyIconComparison();
 
@@ -494,5 +586,8 @@ window.PartyPrototype={
   getGames:()=>games.map(game=>({...game})),
   openGame:previewGame,
   playGame:id=>id==='bingo'?window.PartyLaunchDemo?.launch():previewGame(id),
-  dismissOverlays:()=>{window.PartyGameTiles?.close();setMenu(null);if(modal.open)closeModal();}
+  dismissOverlays:()=>{window.PartyGameTiles?.close();setMenu(null);if(modal.open)closeModal();},
+  /** The top bar's right side (mic, party, desktop Invite) for an in-game bar. */
+  topBarHTML:(key,desk)=>window.PartyTopBar.markup({key,desk,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu===`party-${key}`,portrait}),
+  toast:showToast
 };

@@ -1,0 +1,54 @@
+/* Hub invite (invite-share.js): the game invite's share content. */
+.inv-x{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff1a;color:#d9d3e6}
+
+/* Phone: iOS share sheet inside the phone frame, as in the game invite. */
+.inv-scrim{position:absolute;inset:0;z-index:60;display:flex;align-items:flex-end;background:rgba(0,0,0,0);transition:background .32s}
+.inv-scrim.is-open{background:rgba(0,0,0,.4)}
+.inv-sheet{width:100%;padding:6px 0 30px;border-radius:14px 14px 0 0;background:#f2f2f7;color:#000;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif;transform:translateY(100%);transition:transform .42s var(--ease)}
+.inv-scrim.is-open .inv-sheet{transform:none}
+.inv-grabber{width:36px;height:5px;margin:0 auto 8px;border-radius:3px;background:#c7c7cc}
+.inv-head{display:flex;align-items:center;gap:12px;padding:4px 16px 10px}
+.inv-head img{width:52px;height:52px;border-radius:10px;object-fit:cover}
+.inv-head span{flex:1;min-width:0;display:flex;flex-direction:column}
+.inv-head b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-head small{font-size:13px;color:#8e8e93}
+.inv-sheet .inv-x{background:#e3e3e8;color:#8e8e93}
+.inv-people,.inv-apps{display:flex;gap:4px;padding:14px 8px 10px;overflow-x:auto;scrollbar-width:none}
+.inv-people{border-bottom:.5px solid #d1d1d6}
+.inv-people button,.inv-apps button{width:72px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;border-radius:14px;background:none;color:#000;font-size:11px}
+.inv-avatar{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:25px;font-weight:600}
+.inv-avatar i{position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;border:2px solid #f2f2f7;background:#34c759;color:#fff;display:grid;place-items:center}
+.inv-app{width:58px;height:58px;border-radius:14px;display:grid;place-items:center;color:#fff}
+.inv-app.is-more{background:#fff;color:#8e8e93;font-size:16px;letter-spacing:1px}
+.inv-actions{margin:4px 16px 0;border-radius:12px;background:#fff;overflow:hidden}
+.inv-actions>*{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 16px;background:none;color:#000;font-size:16px;text-align:left}
+.inv-actions>*+*{border-top:.5px solid #d1d1d6;color:#8e8e93;font-size:14px}
+.inv-actions b{color:#000;letter-spacing:.06em}
+
+/* Desktop: popover under the Invite button. */
+.inv-pop{position:absolute;z-index:95;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:#000;border:2px solid rgba(255,255,255,.12);box-shadow:0 20px 50px rgba(0,0,0,.55);color:#f3f4f1;opacity:0;transform:translateY(-6px) scale(.98);transform-origin:var(--arrow-x) 0;transition:opacity .16s,transform .2s var(--ease)}
+.inv-pop.is-open{opacity:1;transform:none}
+.inv-pop::before{content:'';position:absolute;top:-7px;left:var(--arrow-x);width:12px;height:12px;background:#000;border-left:2px solid rgba(255,255,255,.12);border-top:2px solid rgba(255,255,255,.12);transform:translateX(-50%) rotate(45deg);border-radius:2px 0 0 0}
+.inv-pop-top{display:flex;align-items:center;justify-content:space-between}
+.inv-pop h3{margin:0;font-size:17px;font-weight:700}
+.inv-card{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;background:#1a132d}
+.inv-card img{width:84px;aspect-ratio:16/9;border-radius:8px;object-fit:cover}
+.inv-card div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.inv-card b{font-size:14px;font-weight:600;line-height:1.25}
+.inv-card small{font-size:12px;color:var(--muted)}
+.inv-link{display:flex;gap:8px}
+.inv-link input{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:10px;border:1px solid #ffffff26;background:#120c22;color:#d9d3e6;font-size:13px}
+.inv-copy{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:999px;background:var(--sunshine);color:var(--night);font-size:14px;font-weight:700}
+.inv-targets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.inv-targets button{display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:10px;background:#ffffff12;color:#f3f4f1;font-size:13px;font-weight:500}
+.inv-targets button:hover,.inv-x:hover{background:#ffffff24}
+.inv-code{margin:0;font-size:12px;color:var(--muted)}
+.inv-code b{color:#f3f4f1;font-weight:500}
+
+/* The party link is a real link (opens in a new tab). */
+.inv-url{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:2px}
+.inv-url:hover{color:var(--sunshine);text-decoration-color:currentColor}
+.inv-url:focus-visible{outline:2px solid var(--sunshine);outline-offset:2px;border-radius:3px}
+.inv-code .inv-url{color:#f3f4f1;font-weight:500}
+.inv-sheet .inv-url{color:#007aff;text-decoration:none}
+.inv-sheet .inv-url:hover{color:#0062cc;text-decoration:underline}

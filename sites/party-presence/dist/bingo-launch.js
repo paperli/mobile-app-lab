@@ -138,6 +138,7 @@
     clearOrigin();
     overlay.hidden=true;
     window.PartyBingoLobby?.hide();
+    window.PartyPhoneLaunch?.cancel();
     unblockHub();
     setPhase('idle');
     sync(players,currentId);
@@ -165,8 +166,12 @@
     const source=document.querySelector(`[data-edit="${CSS.escape(actor.id)}"]`);
     if(!source){live.textContent='Open the hub to see the player launching Bingo.';return;}
     let sourceRect=source.getBoundingClientRect();
-    if(sourceRect.bottom<0 || sourceRect.top>innerHeight || sourceRect.right<0 || sourceRect.left>innerWidth){
-      source.scrollIntoView({behavior:'instant',block:'center',inline:'nearest'});
+    // Bring the avatar into view only when the desktop hub itself is on screen;
+    // launching from further down the page (the phone hub) must not jump to the top.
+    const hubRect=hub.getBoundingClientRect();
+    const hubVisible=hubRect.bottom>0 && hubRect.top<innerHeight;
+    if(hubVisible && (sourceRect.bottom<0 || sourceRect.top>innerHeight || sourceRect.right<0 || sourceRect.left>innerWidth)){
+      source.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});
       await new Promise(resolve=>requestAnimationFrame(resolve));
       if(token!==run)return;
     }
@@ -175,6 +180,7 @@
     origin.classList.add('is-launch-origin');
     blockHub();
     setPhase('travelling');
+    window.PartyPhoneLaunch?.start(actor); // the phone hub launches in step
     overlay.hidden=false;
     const frame=overlay.getBoundingClientRect();
     overlay.style.setProperty('--launch-tile-width',`${Math.min(360,frame.width*(frame.width<600?.72:.52),frame.height*.56)}px`);

@@ -1,0 +1,26 @@
+/* Desktop hub and phone hub are separate pages (app.js: ?view=phone). */
+.lab-top>.lab-back{margin-right:4px}
+.lab-top{justify-content:flex-start}
+.lab-top-actions{margin-left:auto}
+.view-switch{display:flex;padding:4px;gap:3px;border-radius:11px;background:#1b1528;border:1px solid #362b44}
+.view-switch a{padding:8px 14px;border-radius:7px;color:#aaa1b8;font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap}
+.view-switch a:hover{color:var(--paper)}
+.view-switch a[aria-current="page"]{background:var(--sunshine);color:var(--night)}
+.view-switch a:focus-visible{outline:3px solid var(--sunshine);outline-offset:2px}
+
+[data-view="desktop"] .phone-section{display:none}
+[data-view="phone"] #hub,
+[data-view="phone"] .launch-bar:not(.is-phone),
+[data-view="phone"] .lab-top .layout-tabs,
+[data-view="phone"] #open-party-icons,
+[data-view="phone"] .intro,
+[data-view="phone"] .direction-note{display:none}
+[data-view="phone"] .lab-top-actions{margin-left:auto}
+[data-view="phone"] .phone-section{margin-top:36px}
+[data-view="phone"] .exploration-footer{justify-content:flex-end}
+@media(max-width:760px){.view-switch{flex:1}.view-switch a{flex:1;text-align:center}}
+/* Phone page: the phone first, then the party controls under it. */
+[data-view="phone"] main{display:flex;flex-direction:column}
+[data-view="phone"] .phone-section{order:1}
+[data-view="phone"] .exploration-footer{order:2}
+[data-view="phone"] .page-footer{order:3}
