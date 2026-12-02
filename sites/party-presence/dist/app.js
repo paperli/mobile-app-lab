@@ -365,9 +365,10 @@ function editPlayer(id,{account=false}={}) {
   modalDraft={...player};
   modalAvatarGroup=avatarBank.resolve(player.character).group;
   modalAvatarBrowse=false;
-  openModal(`<div class="modal-body">${modalHeading(account?'Manage Account':'Edit profile')}<label class="field-label" for="player-name">Player name</label><input class="name-input" id="player-name" maxlength="20" value="${escapeHTML(player.name)}" autocomplete="off" placeholder="Your player name"><span class="field-label">Choose your avatar</span>${characterGrid(player.character)}<div class="modal-buttons avatar-editor-actions"><button class="modal-secondary" data-action="close-modal">Cancel</button><button class="modal-primary" data-action="save-profile">Save changes</button></div></div>`,{className:'avatar-bank-editor'});
+  openModal(`<div class="modal-body"><h2 id="modal-title" class="sr-only">${account?'Manage Account':'Edit profile'}</h2><div class="modal-profile-preview" id="profile-preview">${portrait(player.character)}<span><strong id="preview-name">${escapeHTML(player.name)}</strong><small>${id==='ken'?'Your Weekend identity':'Weekend player'}</small></span></div><label class="field-label" for="player-name">Player name</label><input class="name-input" id="player-name" maxlength="20" value="${escapeHTML(player.name)}" autocomplete="off" placeholder="Your player name"><span class="field-label">Choose your avatar</span>${characterGrid(player.character)}<div class="modal-buttons avatar-editor-actions"><button class="modal-secondary" data-action="close-modal">Cancel</button><button class="modal-primary" data-action="save-profile">Save changes</button></div></div>`,{className:'avatar-bank-editor'});
   $('#player-name').addEventListener('input',e=>{
     modalDraft.name=e.target.value;
+    $('#preview-name').textContent=e.target.value.trim()||'Your name';
   });
   $('#player-name').focus({preventScroll:true});
 }
@@ -386,6 +387,8 @@ function chooseCharacter(character) {
     const selected=button.dataset.character===character;
     button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
+  const preview=$('#profile-preview .portrait');
+  if(preview)preview.outerHTML=portrait(character);
 }
 function confirmAction(kind) {
   const isLeave=kind==='leave-party';

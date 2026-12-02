@@ -22,3 +22,6 @@ dialog.player-profile-sheet{background:#0a0322}
 .avatar-bank .character-option.selected{background:#2a2340;border-color:var(--sunshine)}
 .avatar-bank .character-option .portrait{width:64px;height:64px}
 @media(max-width:520px){.avatar-bank .character-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.avatar-bank .character-option{padding:8px}.avatar-bank .character-option .portrait{width:56px;height:56px}}
+
+/* Edit profile: no title bar; the preview leads, Cancel / Save close it. */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
