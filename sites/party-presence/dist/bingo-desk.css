@@ -19,7 +19,9 @@
 .bk-desk{position:absolute;inset:0;display:flex;flex-direction:column;background:#003fa3;overflow:hidden}
 .bk-bg{position:absolute;inset:56px 0 0;width:100%;height:calc(100% - 56px);object-fit:cover;opacity:.85}
 .bk-desk::before{content:'';position:absolute;inset:56px 0 0;z-index:1;background:linear-gradient(rgba(0,32,80,.15),rgba(0,32,80,.55))}
-.bk-body{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:clamp(20px,3vw,36px);padding:18px clamp(20px,3vw,40px) 22px}
+.bk-body{position:relative;z-index:2;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:clamp(20px,3vw,36px);padding:18px clamp(20px,3vw,40px) 22px}
+/* Your seat (card, stepper, Ready) sits on the right; the roster leads on the left. */
+.bk-body>.bk-me{order:2}
 .bk-me{display:flex;flex-direction:column;align-items:center;gap:12px;min-height:0;padding:16px 20px 20px;border-radius:22px;background:rgba(0,32,80,.88);box-shadow:inset 0 0 0 1px rgba(246,239,216,.14),0 18px 44px rgba(0,0,0,.34);overflow:auto;scrollbar-width:none}
 .bk-eyebrow{margin:0;font-size:11px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:rgba(246,239,216,.55)}
 .bk-name{margin:-4px 0 2px;display:flex;align-items:center;gap:10px;font-family:Fredoka,sans-serif;font-weight:700;font-size:26px}
@@ -122,7 +124,7 @@
 .bk-return.is-phone{top:54px;z-index:60}
 .bk-return.is-phone .bk-return-grid{width:min(190px,56%)}
 @media(prefers-reduced-motion:reduce){.bk-tile,.bk-tile img,.bk-return h2,.bk-return p,.bk-return-by,.bk-return-bar{animation:none}}
-@media(max-width:900px){.bk-body{grid-template-columns:minmax(0,1fr)}.bk-roster ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.bk-body{grid-template-columns:minmax(0,1fr)}.bk-body>.bk-me{order:0}.bk-roster ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Play on the TV: the phone as Bingo's controller (apps/controller LobbyController). */
 .bk-remote{flex:1;min-height:0;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:12px;color:#f6efd8}
