@@ -1,0 +1,24 @@
+/* Dialogs follow arcade-mobile-controller's Dialog (primitives/Dialog.module.css):
+   a midnight-blue panel (#0A0322), 24px radius, deep shadow, over a plain 60%
+   black overlay. */
+dialog{background:#0a0322;border:1px solid rgba(255,255,255,.1);border-radius:24px;box-shadow:0 25px 50px -12px rgb(0 0 0 / .5)}
+dialog::backdrop{background:rgb(0 0 0 / .6);backdrop-filter:none}
+dialog.player-profile-sheet{background:#0a0322}
+.phone-modal-scrim{background:rgb(0 0 0 / .6);backdrop-filter:none}
+.avatar-editor-actions{background:#0a0322f5;box-shadow:0 -12px 20px #0a0322e0}
+
+/* Edit profile: the collection row uses the phone hub's category chips
+   ("Play on your TV"): a single scrolling row of pills, the active one canary. */
+.avatar-collections{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 18px;padding:0 0 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.avatar-collections::-webkit-scrollbar{display:none}
+.avatar-collection{flex:none;padding:8px 14px;border:0;border-radius:999px;background:#1a132d;box-shadow:inset 0 0 0 1.5px #ffffff2e;color:var(--paper);font-size:14px;font-weight:500;white-space:nowrap}
+.avatar-collection:hover{background:#241b3b}
+.avatar-collection.active{background:var(--sunshine);color:var(--night);box-shadow:none}
+
+/* Pictures only: no names under the portraits. */
+.avatar-bank .character-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.avatar-bank .character-option{padding:10px;gap:0;background:#1a132d;border-color:#ffffff1a}
+.avatar-bank .character-option:hover{background:#241b3b}
+.avatar-bank .character-option.selected{background:#2a2340;border-color:var(--sunshine)}
+.avatar-bank .character-option .portrait{width:64px;height:64px}
+@media(max-width:520px){.avatar-bank .character-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.avatar-bank .character-option{padding:8px}.avatar-bank .character-option .portrait{width:56px;height:56px}}
