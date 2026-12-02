@@ -459,8 +459,8 @@ button.link-card:hover { filter: brightness(0.96); }
 .bg-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #b9852b; }
 .bg-primary.is-ready { background: #002761; color: rgba(246, 239, 216, 0.55); box-shadow: inset 0 0 0 1.5px rgba(246, 239, 216, 0.15); }
 .bg-primary:disabled { cursor: progress; }
-.bg-toast-live { position: absolute; z-index: 10; left: 12px; right: 12px; top: calc(var(--sa-t) - 2px); display: flex; justify-content: center; pointer-events: none; }
-.bg-toast { flex: 1; justify-content: center; min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; background: #fbf6e6; color: #1c1b17; font-size: 14px; white-space: nowrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); animation: toast 3.2s var(--ease) both; }
+.bg-toast-live { position: absolute; z-index: 5; left: 12px; right: 12px; top: calc(var(--sa-t, 0px) + 58px); display: flex; justify-content: center; pointer-events: none; }
+.bg-toast { justify-content: center; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; background: #fbf6e6; color: #1c1b17; font-size: 14px; white-space: nowrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); animation: toast 3.2s var(--ease) both; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-16px); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 /* Desktop lobby (Safari page) */
@@ -721,7 +721,7 @@ button.link-card:hover { filter: brightness(0.96); }
 .kit-party:active { transform: scale(0.94); }
 /* Small ⋯ badge on the stack's bottom-right: the circles open a menu. */
 .kit-party-more { position: absolute; z-index: 10; right: 0; bottom: 1px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #000; color: #f3f4f1; border: 1.5px solid rgba(255, 255, 255, 0.28); box-shadow: 0 0 0 2px var(--stack-ring, #002050); }
-.kit-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; width: 248px; padding: 6px; border-radius: 18px; background: #000; border: 2px solid rgba(255, 255, 255, 0.12); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); animation: menu-in 0.18s var(--ease); }
+.kit-menu { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; width: 248px; padding: 6px; border-radius: 18px; background: #000; border: 2px solid rgba(255, 255, 255, 0.12); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5); animation: menu-in 0.18s var(--ease); --kit-menu-fg: #f3f4f1; --kit-menu-danger: #ff7b7f; --kit-menu-hover: rgba(255, 255, 255, 0.1); }
 .kit-menu-h { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 8px 10px 6px; color: #f3f4f1; font: 700 12px Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
 .kit-menu-h span { font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(243, 244, 241, 0.55); }
 .kit-menu-players { list-style: none; margin: 0; padding: 0 0 4px; }
@@ -731,10 +731,10 @@ button.link-card:hover { filter: brightness(0.96); }
 .kit-menu-players i { font-style: normal; color: rgba(243, 244, 241, 0.55); }
 .kit-menu-players small { font-size: 12px; font-weight: 600; color: rgba(243, 244, 241, 0.55); }
 .kit-menu-players small.is-ready { color: #5fd38f; }
-.kit-menu button.is-danger { color: #ff7b7f; }
+.kit-menu button.is-danger { color: var(--kit-menu-danger); }
 .kit-menu hr { border: 0; height: 1px; margin: 4px 6px; background: rgba(255, 255, 255, 0.12); }
-.kit-menu button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: #f3f4f1; font-family: Inter, system-ui, sans-serif; font-weight: 600; font-size: 16px; text-align: left; }
-.kit-menu button:hover, .kit-menu button:focus-visible { background: rgba(255, 255, 255, 0.1); outline: 0; }
+.kit-menu button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: var(--kit-menu-fg); font-family: Inter, system-ui, sans-serif; font-weight: 600; font-size: 16px; text-align: left; }
+.kit-menu button:hover, .kit-menu button:focus-visible { background: var(--kit-menu-hover); outline: 0; }
 /* Phone: a full-bleed Weekend-midnight strip from the status bar down; the game stacks below it. */
 .bg-phone > .kit-bar { --stack-ring: #0a0322; box-sizing: border-box; height: calc(56px + var(--sa-t)); margin: calc(-4px - var(--sa-t)) -18px 0; padding: var(--sa-t) 18px 0; background: #0a0322; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 /* Desktop: a full-bleed Weekend-midnight strip across the top of the page. */
@@ -948,3 +948,43 @@ button.kit-stack-more:hover { border-color: rgba(255, 255, 255, 0.4); }
   .kit-stack-btn.is-narrow-hidden { display: inline-grid; }
   .kit-stack-btn.is-wide-hidden { display: none; }
 }
+
+/* Phone in a game: the quiet "Play on the TV / on this phone" switch in the party menu. */
+
+/* ── Play on the TV: the phone as the game's controller ─────────────────────
+   Bingo (crucible-game-bingo apps/controller LobbyController): dealt-in name,
+   blurred card fan, stepper, invite card. The Dock stays at the bottom. */
+.bgr { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 360px; margin: 0 auto; color: #f6efd8; animation: fade 0.3s; }
+.bgr-tv { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 10px; border-radius: 999px; background: rgba(246, 239, 216, 0.08); color: rgba(246, 239, 216, 0.7); font: 600 12px Inter, sans-serif; }
+.bgr-eyebrow { margin: 4px 0 0; font: 700 11px Inter, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(246, 239, 216, 0.55); }
+.bgr-name { display: flex; align-items: center; gap: 10px; }
+.bgr-name b { max-width: 210px; padding-bottom: 2px; border-bottom: 1.5px solid rgba(246, 239, 216, 0.22); font: 700 26px Fredoka, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bgr-reroll { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgba(246, 239, 216, 0.38); }
+.bgr-fan { position: relative; flex: 1; min-height: 0; width: 74%; display: grid; place-items: center; filter: blur(6px); opacity: 0.85; }
+.bgr-fan > * { grid-area: 1 / 1; max-height: 100%; }
+.bgr-stepper button { width: 48px; height: 48px; }
+.bgr-invite { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 16px; background: rgba(246, 239, 216, 0.06); border: 1px solid rgba(246, 239, 216, 0.1); }
+.bgr-invite-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; background: rgba(232, 180, 74, 0.16); color: #e8b44a; }
+.bgr-invite-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; font: 600 16px/1.2 Fredoka, sans-serif; }
+.bgr-invite-copy i { font-style: normal; color: #e8b44a; }
+.bgr-invite-btn { flex: none; height: 38px; padding: 0 16px; border-radius: 999px; background: linear-gradient(#f0c263, #e8b44a); color: #1c1b17; font: 700 14px Fredoka, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; box-shadow: 0 3px 0 #b9852b; }
+
+/* Cerebral Combat (apps/controller LobbyController, landscape): slanted key art
+   with the logo on the left, the YOU'RE IN! panel with START on the right. */
+.cc-remote { display: grid; grid-template-columns: 1fr minmax(230px, 42%); background: repeating-linear-gradient(-45deg, transparent 0 22px, #ffffff06 22px 24px), radial-gradient(ellipse at 50% -30%, #181235, #0a0322 65%); overflow: hidden; }
+.cc-remote-art { position: relative; min-width: 0; clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%); background: #ffda0a; }
+.cc-remote-key { position: absolute; inset: 0 16px 0 0; width: calc(100% - 16px); height: 100%; object-fit: cover; clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%); }
+.cc-remote-art::after { content: ''; position: absolute; inset: 0 16px 0 0; clip-path: polygon(0 0, 100% 0, 86% 100%, 0 100%); background: linear-gradient(30deg, rgba(10, 3, 34, 0.85), transparent 55%); pointer-events: none; }
+.cc-remote-logo { position: absolute; z-index: 1; left: calc(var(--sa-x) + 14px); bottom: calc(var(--sa-b) + 14px); width: 46%; max-width: 220px; filter: drop-shadow(0 4px 0 #0d0b14); animation: cc-bob 2.4s ease-in-out infinite; }
+@keyframes cc-bob { 50% { transform: translateY(-4px); } }
+.cc-remote-panel { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 52px calc(var(--sa-x) + 16px) calc(var(--sa-b) + 12px) 8px; text-align: center; }
+.cc-remote-status { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: #58bf3d; font: 11px var(--pixel); text-transform: uppercase; }
+.cc-remote-status i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: blink 1.2s steps(2) infinite; }
+.cc-remote-status.is-starting { color: #ffda0a; }
+@keyframes blink { 50% { opacity: 0.2; } }
+.cc-remote-panel h1 { margin: 0; font: 26px/1.15 var(--pixel); color: #f3f4f1; text-shadow: 4px 4px 0 #0d0b14; text-transform: uppercase; }
+.cc-remote-sub { margin: 0; color: #9a93b0; font-size: 13px; line-height: 1.4; }
+.cc-remote-start, .cc-remote-invite { width: 100%; border: 4px solid #0d0b14; border-radius: 14px; font-family: var(--pixel); text-transform: uppercase; box-shadow: 0 6px 0 #0d0b14, inset 0 -6px 0 rgba(0, 0, 0, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.28); }
+.cc-remote-start { height: 64px; margin-top: 4px; background: #ffda0a; color: #0d0b14; font-size: 18px; letter-spacing: 0.12em; outline: 4px solid rgba(255, 218, 10, 0.5); outline-offset: 5px; animation: cc-ring 1.6s ease-in-out infinite; }
+@keyframes cc-ring { 50% { outline-color: rgba(255, 218, 10, 0.1); } }
+.cc-remote-invite { height: 44px; margin-top: 6px; background: #181235; color: #9a93b0; font-size: 10px; }

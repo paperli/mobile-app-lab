@@ -73,7 +73,7 @@ const Crown = () => (
   </svg>
 );
 
-/** "Sam joined the game" bar that drops in over the header for a few seconds. */
+/** "Sam joined the game" pill that drops in just below the party bar for a few seconds. */
 function JoinToast({ seats, me }: { seats: BSeat[]; me: Who }) {
   const [shown, setShown] = useState<BSeat | null>(null);
   const prev = useRef<Set<Who> | null>(null);
@@ -135,6 +135,18 @@ const Icon = {
     </>
   ),
   slash: <path d="M3.5 3.5l17 17" />,
+  tv: (
+    <>
+      <rect x="2.5" y="4.5" width="19" height="12.5" rx="2" />
+      <path d="M8 20.5h8M12 17v3.5" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+      <path d="M10.5 18.5h3" />
+    </>
+  ),
   leave: (
     <>
       <path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5" />
@@ -364,6 +376,8 @@ export function TopBar({
   hotkey = !!desk,
   compact,
   game = { name: 'Bingo', logo: asset('img/bingo/logo.png') },
+  screen,
+  onScreen,
 }: {
   seats: BSeat[];
   me: Who;
@@ -384,6 +398,13 @@ export function TopBar({
   compact?: boolean;
   /** Game shown in the desktop bar and named in the leave dialog. */
   game?: { name: string; logo: string };
+  /**
+   * Whose screen this phone plays on: its own ('phone', the web game in the app's
+   * web modal) or the TV ('tv', the phone is the controller). With onScreen, a
+   * phone in a game gets a quiet switch in the party menu. Never on desktop or the hub.
+   */
+  screen?: 'phone' | 'tv';
+  onScreen?: () => void;
 }) {
   const [menu, setMenu] = useState(menuOpen);
   const [mic, setMic] = useState(micOn);
@@ -491,9 +512,6 @@ export function TopBar({
             {menu && (
               <>
                 <div className="kit-menu" role="menu" aria-label="Party">
-                  <p className="kit-menu-h">
-                    Party <span>{joined.length === 1 ? '1 player' : `${joined.length} players`}</span>
-                  </p>
                   <ul className="kit-menu-players">
                     {seats.map((x) => (
                       <li key={x.who} className={x.state !== 'joined' ? 'is-pending' : ''}>
@@ -518,6 +536,12 @@ export function TopBar({
                   <button type="button" role="menuitem" onClick={pick(() => setNote('Opening Weekend Support…'))}>
                     <Svg d={Icon.help} size={20} /> Get Support
                   </button>
+                  {!desk && mode !== 'hub' && onScreen && (
+                    <button type="button" role="menuitem" onClick={pick(onScreen)}>
+                      <Svg d={screen === 'tv' ? Icon.phone : Icon.tv} size={20} />
+                      {screen === 'tv' ? 'Play on this phone' : 'I’m on TV'}
+                    </button>
+                  )}
                   <hr />
                   <button type="button" role="menuitem" className="is-danger" onClick={pick(onLeave ?? (() => setNote('You left the party')))}>
                     <Svg d={Icon.leave} size={20} /> Leave Party
@@ -767,6 +791,10 @@ export function BingoPhoneLobby({
   readyHint?: boolean;
 }) {
   const [cards, setCards] = useState(1);
+  // Whose screen this phone plays on. 'tv': the game moves to the TV and this
+  // phone becomes Bingo's controller (crucible-game-bingo apps/controller, LobbyController).
+  const [screen, setScreen] = useState<'phone' | 'tv'>('phone');
+  const flip = () => setScreen((s) => (s === 'tv' ? 'phone' : 'tv'));
   const open = MAX_SEATS - seats.length;
   const shown = 4; // roster strip: four seats, then a +N chip for the rest
   const [copied, setCopied] = useState(false);
@@ -774,8 +802,18 @@ export function BingoPhoneLobby({
     <div className="bg-phone">
       <JoinToast seats={seats} me={me} />
       {started && <StartingBar />}
-      <TopBar seats={seats} me={me} onInvite={onInvite} onExit={onExit} onLeave={started ? undefined : onLeave} />
-
+      <TopBar seats={seats} me={me} onInvite={onInvite} onExit={onExit} onLeave={started ? undefined : onLeave} screen={screen} onScreen={flip} />
+      {screen === 'tv' ? (
+        <BingoRemote
+          name={seats.find((x) => x.who === me)?.name ?? 'You'}
+          cards={cards}
+          setCards={setCards}
+          started={started}
+          onInvite={onInvite ?? (() => setCopied(true))}
+          inviteHint={inviteHint}
+        />
+      ) : (
+        <>
       <section className="bg-roster" aria-label="Players">
         <div className="bg-roster-top">
           <h2>Players</h2>
@@ -829,9 +867,77 @@ export function BingoPhoneLobby({
           </button>
         </div>
       </section>
+        </>
+      )}
 
       <Dock me={me} seats={seats} started={started} onStart={onStart} onLeave={onLeave} onReady={onReady} readyHint={readyHint} startHint={startHint} />
     </div>
+  );
+}
+
+/**
+ * Bingo's phone controller while the game plays on the TV: the lobby step of
+ * crucible-game-bingo's LobbyController (dealt-in name, blurred card fan, card
+ * stepper, the "It's more fun playing together" invite card). The calls, the
+ * board and the other players are on the TV now; the Dock below stays.
+ */
+function BingoRemote({
+  name,
+  cards,
+  setCards,
+  started,
+  onInvite,
+  inviteHint,
+}: {
+  name: string;
+  cards: number;
+  setCards: (fn: (c: number) => number) => void;
+  started: boolean;
+  onInvite: () => void;
+  inviteHint?: boolean;
+}) {
+  return (
+    <section className="bgr" aria-label="Bingo controller">
+      <p className="bgr-tv">
+        <Svg d={Icon.tv} size={16} /> Playing on the TV
+      </p>
+      <p className="bgr-eyebrow">You’re dealt in as</p>
+      <div className="bgr-name">
+        <b>{name}</b>
+        <span className="bgr-reroll" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
+          </svg>
+        </span>
+      </div>
+      <div className="bgr-fan" aria-hidden="true">
+        {Array.from({ length: cards - 1 }, (_, n) => (
+          <span key={n} className="bg-card-back" style={{ transform: `rotate(${(n + 1) * 2}deg) translateY(${-(n + 1) * 7}px)` }} />
+        ))}
+        <BingoCard seed={5} />
+      </div>
+      <div className="bg-stepper bgr-stepper" aria-label="Number of cards">
+        <button type="button" onClick={() => setCards((c) => Math.max(1, c - 1))} disabled={cards === 1 || started} aria-label="One fewer card">
+          −
+        </button>
+        <b>{cards === 1 ? '1 card' : `${cards} cards`}</b>
+        <button type="button" onClick={() => setCards((c) => Math.min(4, c + 1))} disabled={cards === 4 || started} aria-label="One more card">
+          +
+        </button>
+      </div>
+      <div className="bgr-invite">
+        <span className="bgr-invite-icon">
+          <Svg d={Icon.invite} size={20} />
+        </span>
+        <span className="bgr-invite-copy">
+          It’s more fun
+          <i>playing together.</i>
+        </span>
+        <button type="button" className={`bgr-invite-btn ${inviteHint ? 'tap-hint' : ''}`} onClick={onInvite}>
+          Invite
+        </button>
+      </div>
+    </section>
   );
 }
 

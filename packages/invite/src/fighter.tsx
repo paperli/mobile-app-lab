@@ -156,12 +156,26 @@ export type HostPhase = 'waiting' | 'invited' | 'picking' | 'ready';
  * the way. Tap anywhere on the game that isn't a control to show or hide it,
  * like a video player's chrome; the tab at the top centre does the same.
  */
-export function PartyOverlay({ seats, shown, onToggle, onExit }: { seats: BSeat[]; shown: boolean; onToggle: () => void; onExit?: () => void }) {
+export function PartyOverlay({
+  seats,
+  shown,
+  onToggle,
+  onExit,
+  screen,
+  onScreen,
+}: {
+  seats: BSeat[];
+  shown: boolean;
+  onToggle: () => void;
+  onExit?: () => void;
+  screen?: 'phone' | 'tv';
+  onScreen?: () => void;
+}) {
   return (
     <div className={`cc-party ${shown ? 'is-shown' : ''}`}>
       <div className="cc-party-glass" aria-hidden="true" />
       <div className="cc-party-bar" {...(shown ? {} : { inert: '' })}>
-        <TopBar seats={seats} me="host" compact onExit={onExit} game={{ name: 'Cerebral Combat', logo: asset('img/cc/logo.webp') }} />
+        <TopBar seats={seats} me="host" compact onExit={onExit} game={{ name: 'Cerebral Combat', logo: asset('img/cc/logo.webp') }} screen={screen} onScreen={onScreen} />
       </div>
       <button type="button" className="cc-party-tab" aria-expanded={shown} aria-label={shown ? 'Hide party bar' : 'Show party bar'} onClick={onToggle}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -197,6 +211,10 @@ export function CCPhoneLobby({
     if ((e.target as HTMLElement).closest('button, a, input, .cc-party-bar, .bg-confirm, .bg-note')) return;
     setBarShown((v) => !v);
   };
+  // Whose screen this phone plays on. 'tv': the fight moves to the TV and the
+  // phone becomes the controller (apps/controller LobbyController).
+  const [screen, setScreen] = useState<'phone' | 'tv'>('phone');
+  const flip = () => setScreen((s) => (s === 'tv' ? 'phone' : 'tv'));
   const theirs = fighter(friend);
   const title = phase === 'ready' ? 'Both fighters ready!' : phase === 'picking' ? 'Friend is picking…' : 'Invite a friend';
   const status =
@@ -207,6 +225,40 @@ export function CCPhoneLobby({
         : phase === 'picking'
           ? 'Your friend is here and picking a fighter'
           : 'Locked in. Get ready…';
+  const overlay = <PartyOverlay seats={seats} shown={barShown} onToggle={() => setBarShown((v) => !v)} onExit={onExit} screen={screen} onScreen={flip} />;
+  if (screen === 'tv')
+    return (
+      <div className="cc cc-remote" onClick={tapToggle}>
+        <div className="cc-remote-art">
+          <img className="cc-remote-key" src={asset('img/cc/lobby-keyart.webp')} alt="" />
+          <img className="cc-remote-logo" src={asset('img/cc/logo.webp')} alt="Cerebral Combat" />
+        </div>
+        <div className="cc-remote-panel">
+          <p className={`cc-remote-status ${phase === 'ready' ? 'is-starting' : ''}`}>
+            <i /> {phase === 'ready' ? 'Starting' : 'Connected · on the TV'}
+          </p>
+          <h1>{phase === 'ready' ? 'Fight!' : 'You’re in!'}</h1>
+          <p className="cc-remote-sub">
+            {phase === 'picking' || phase === 'ready' ? 'Your friend is here. Pick your fighter on the TV with this pad.' : 'Hit START when your crew has joined. Solo? You’ll take on the bot.'}
+          </p>
+          {phase === 'ready' ? (
+            <span className="cc-countwrap">
+              <Countdown />
+            </span>
+          ) : (
+            <>
+              <button type="button" className="cc-remote-start" tabIndex={-1}>
+                Start
+              </button>
+              <button type="button" className={`cc-remote-invite ${shareHint ? 'tap-hint' : ''}`} onClick={onShare}>
+                {phase === 'waiting' ? 'Invite a friend online' : 'Invite again'}
+              </button>
+            </>
+          )}
+        </div>
+        {overlay}
+      </div>
+    );
   return (
     <div className="cc cc-phone" onClick={tapToggle}>
       <header className="cc-top">
@@ -237,7 +289,7 @@ export function CCPhoneLobby({
         </div>
       </div>
 
-      <PartyOverlay seats={seats} shown={barShown} onToggle={() => setBarShown((v) => !v)} onExit={onExit} />
+      {overlay}
 
       <footer className="cc-actions">
         <p className="cc-status">

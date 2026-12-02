@@ -25,7 +25,7 @@ const BIG: BSeat[] = [
   { who: 'p7' as Who, name: 'Dana', state: 'joined', color: '#57C6D4' },
 ];
 
-type Demo = { key: string; title: string; note: string; mode: BarMode; seats?: BSeat[]; micOn?: boolean; menuOpen?: boolean; tall?: boolean; narrow?: boolean; exit?: boolean };
+type Demo = { key: string; title: string; note: string; mode: BarMode; seats?: BSeat[]; micOn?: boolean; menuOpen?: boolean; tall?: boolean; narrow?: boolean; exit?: boolean; screen?: boolean };
 
 const PHONE: Demo[] = [
   { key: 'lobby', title: 'Game lobby', note: 'Press ✕: “Exit the game?” → Exit for everyone ends it on every device, plays the back-to-the-hub screen and lands on the phone hub.', mode: 'lobby', exit: true },
@@ -34,6 +34,15 @@ const PHONE: Demo[] = [
   { key: 'muted', title: 'Mic', note: 'A toggle. On, the canary ring is driven by your mic’s input volume, not a looping animation: it grows as you speak louder and rests when you’re quiet (the level is simulated in this prototype). Muted, it turns red and the headset is struck through.', mode: 'lobby', micOn: false },
   { key: 'big', title: 'Big party', note: 'You sit on the right, fully shown; everyone else tucks leftwards. A narrow bar stacks up to 4 circles and folds the rest into +N.', mode: 'hub', seats: BIG },
   { key: 'menu', title: 'Party menu', note: 'The circles (with the ⋯ badge) open every player, then Invite a Friend, Edit Profile, Get Support and Leave Party.', mode: 'lobby', menuOpen: true, tall: true },
+  {
+    key: 'screen',
+    title: 'I’m on TV',
+    note: 'Phones in a game only (never the hub or desktop): a quiet switch under Get Support moves the game between this phone (the web game in the app’s web modal) and the TV, with the phone as the controller. Tap it to flip. The flows show it on Bingo and Cerebral Combat.',
+    mode: 'lobby',
+    menuOpen: true,
+    tall: true,
+    screen: true,
+  },
 ];
 
 const DESK: Demo[] = [
@@ -46,8 +55,9 @@ const DESK: Demo[] = [
   { key: 'menu', title: 'Party menu', note: 'Click your own circle (the one with the ⋯ badge) to open it. On desktop Invite lives on the bar, so the menu has every player, Edit Profile, Get Support and Leave Party.', mode: 'lobby', menuOpen: true, tall: true },
 ];
 
-function Body({ mode, desk }: { mode: BarMode; desk?: boolean }) {
+function Body({ mode, desk, tv }: { mode: BarMode; desk?: boolean; tv?: boolean }) {
   if (mode === 'hub') return <p className="tb-fill">Weekend hub</p>;
+  if (tv) return <p className="tb-fill">Bingo on the TV · this phone is the controller</p>;
   if (mode === 'game')
     return (
       <div className="tb-card">
@@ -60,6 +70,7 @@ function Body({ mode, desk }: { mode: BarMode; desk?: boolean }) {
 function Frame({ d, desk, hotkey }: { d: Demo; desk?: boolean; hotkey?: boolean }) {
   const [ended, setEnded] = useState(false);
   const [run, setRun] = useState(0);
+  const [plays, setPlays] = useState<'phone' | 'tv'>('phone');
   const seats = d.seats ?? PAIR;
   const hub = d.mode === 'hub';
   const bar = (
@@ -73,6 +84,8 @@ function Frame({ d, desk, hotkey }: { d: Demo; desk?: boolean; hotkey?: boolean 
       menuOpen={d.menuOpen}
       hotkey={hotkey}
       onExit={d.exit ? () => setEnded(true) : () => {}}
+      screen={d.screen ? plays : undefined}
+      onScreen={d.screen ? () => setPlays((v) => (v === 'tv' ? 'phone' : 'tv')) : undefined}
     />
   );
   const screen = desk ? (
@@ -84,7 +97,7 @@ function Frame({ d, desk, hotkey }: { d: Demo; desk?: boolean; hotkey?: boolean 
   ) : (
     <div className={`bg-phone ${hub ? 'tb-hub' : ''}`}>
       {bar}
-      <Body mode={d.mode} />
+      <Body mode={d.mode} tv={plays === 'tv'} />
     </div>
   );
   return (

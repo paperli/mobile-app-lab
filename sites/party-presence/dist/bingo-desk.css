@@ -123,3 +123,18 @@
 .bk-return.is-phone .bk-return-grid{width:min(190px,56%)}
 @media(prefers-reduced-motion:reduce){.bk-tile,.bk-tile img,.bk-return h2,.bk-return p,.bk-return-by,.bk-return-bar{animation:none}}
 @media(max-width:900px){.bk-body{grid-template-columns:minmax(0,1fr)}.bk-roster ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Play on the TV: the phone as Bingo's controller (apps/controller LobbyController). */
+.bk-remote{flex:1;min-height:0;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:12px;color:#f6efd8}
+.bk-remote-tv{display:inline-flex;align-items:center;gap:6px;margin:0;padding:5px 10px;border-radius:999px;background:rgba(246,239,216,.08);color:rgba(246,239,216,.7);font:600 12px Inter,sans-serif}
+.bk-remote-eyebrow{margin:4px 0 0;font:700 11px Inter,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(246,239,216,.55)}
+.bk-remote-name{display:flex;align-items:center;gap:10px}
+.bk-remote-name b{max-width:210px;padding-bottom:2px;border-bottom:1.5px solid rgba(246,239,216,.22);font:700 26px Fredoka,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-remote-reroll{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(246,239,216,.38)}
+.bk-remote-fan{position:relative;flex:1;min-height:0;width:74%;display:grid;place-items:center;filter:blur(6px);opacity:.85}
+.bk-remote-fan>*{grid-area:1/1;max-height:100%}
+.bk-remote-invite{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:16px;background:rgba(246,239,216,.06);border:1px solid rgba(246,239,216,.1)}
+.bk-remote-invite-icon{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(232,180,74,.16);color:#e8b44a}
+.bk-remote-invite-copy{flex:1;min-width:0;display:flex;flex-direction:column;font:600 16px/1.2 Fredoka,sans-serif}
+.bk-remote-invite-copy i{font-style:normal;color:#e8b44a}
+.bk-remote-invite-btn{flex:none;height:38px;padding:0 16px;border-radius:999px;background:linear-gradient(#f0c263,#e8b44a);color:#1c1b17;font:700 14px Fredoka,sans-serif;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 3px 0 #b9852b}

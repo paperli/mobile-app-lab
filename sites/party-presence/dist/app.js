@@ -510,6 +510,7 @@ const actions={
   'toggle-party':button=>toggleMenu(`party-${button.dataset.bar}`),
   'toggle-mic':toggleMic,
   'get-support':()=>{setMenu(null);showToast('Opening Weekend Support…');},
+  'switch-screen':()=>{setMenu(null);window.PartyBingoLobby?.switchScreen?.();},
   'share-party':shareParty
 };
 document.addEventListener('click',e=>{
@@ -589,6 +590,6 @@ window.PartyPrototype={
   playGame:id=>id==='bingo'?window.PartyLaunchDemo?.launch():previewGame(id),
   dismissOverlays:()=>{window.PartyGameTiles?.close();setMenu(null);if(modal.open)closeModal();},
   /** The top bar's right side (mic, party, desktop Invite) for an in-game bar. */
-  topBarHTML:(key,desk)=>window.PartyTopBar.markup({key,desk,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu===`party-${key}`,portrait}),
+  topBarHTML:(key,desk,extra={})=>window.PartyTopBar.markup({key,desk,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu===`party-${key}`,portrait,...extra}),
   toast:showToast
 };

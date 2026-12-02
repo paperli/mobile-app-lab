@@ -83,7 +83,7 @@ button.kit-party-more:hover,button.kit-party-more[aria-expanded="true"]{backgrou
 button.kit-party-more:focus-visible{box-shadow:0 0 0 2px var(--stack-ring),0 0 0 4px var(--sunshine)}
 .kit-party-more{position:absolute;z-index:10;right:0;bottom:1px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#000;color:#f3f4f1;border:1.5px solid rgba(255,255,255,.28);box-shadow:0 0 0 2px var(--stack-ring)}
 
-.kit-menu{position:absolute;z-index:30;top:calc(100% + 6px);right:0;width:256px;padding:6px;border-radius:18px;background:#000;border:2px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.5);animation:kit-menu-in .18s var(--ease)}
+.kit-menu{position:absolute;z-index:30;top:calc(100% + 6px);right:0;width:256px;padding:6px;border-radius:18px;background:#000;border:2px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.5);animation:kit-menu-in .18s var(--ease);--kit-menu-fg:#f3f4f1;--kit-menu-danger:#ff7b7f;--kit-menu-hover:rgba(255,255,255,.1)}
 @keyframes kit-menu-in{from{opacity:0;transform:translateY(-6px) scale(.98)}}
 .kit-menu-h{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:8px 10px 6px;color:#f3f4f1;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .kit-menu-h span{font-weight:500;letter-spacing:0;text-transform:none;color:rgba(243,244,241,.55)}
@@ -93,9 +93,9 @@ button.kit-party-more:focus-visible{box-shadow:0 0 0 2px var(--stack-ring),0 0 0
 .kit-menu-player b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kit-menu-player i{font-style:normal;color:rgba(243,244,241,.55)}
 .kit-menu hr{border:0;height:1px;margin:4px 6px;background:rgba(255,255,255,.12)}
-.kit-menu-item{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:none;color:#f3f4f1;font-size:16px;font-weight:500;text-align:left}
-.kit-menu-item:hover,.kit-menu-item:focus-visible,.kit-menu-player:hover,.kit-menu-player:focus-visible{background:rgba(255,255,255,.1);outline:0}
-.kit-menu-item.is-danger{color:#ff7b7f}
+.kit-menu-item{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:none;color:var(--kit-menu-fg);font-size:16px;font-weight:500;text-align:left}
+.kit-menu-item:hover,.kit-menu-item:focus-visible,.kit-menu-player:hover,.kit-menu-player:focus-visible{background:var(--kit-menu-hover);outline:0}
+.kit-menu-item.is-danger{color:var(--kit-menu-danger)}
 .kit-menu-item:active:not(:disabled),.kit-menu-player:active:not(:disabled){transform:none}
 @media(max-width:760px){
   .hub-shell[data-layout="topbar"] .hub-header{padding:0 16px}
@@ -143,3 +143,5 @@ button.kit-party-more:focus-visible{box-shadow:0 0 0 2px var(--stack-ring),0 0 0
 .phone-screen .kit-menu{width:min(256px,calc(100cqw - 24px))}
 @media(max-width:900px){.phone-section{grid-template-columns:minmax(0,1fr);gap:28px;justify-items:center}.phone-copy{max-width:none}}
 
+
+/* Phone in a game: the quiet "Play on the TV / on this phone" switch. */

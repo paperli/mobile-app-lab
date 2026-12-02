@@ -64,7 +64,8 @@
   const statusOf = p => lobby.out.has(p.id) ? 'Sitting out' : p.id === lobby.host ? 'Host' : lobby.ready.has(p.id) ? 'Ready' : 'Not ready';
 
   function barHTML(key, desk) {
-    const right = window.PartyPrototype?.topBarHTML(key, desk) || '';
+    // The phone in a game gets the quiet Play on the TV / on this phone switch.
+    const right = window.PartyPrototype?.topBarHTML(key, desk, desk ? {} : { screen: lobby.screen }) || '';
     return `<header class="bk-bar ${desk ? 'is-desk' : ''}">
       <div class="bk-bar-start">
         <button class="kit-circle bk-exit" data-bk="exit" aria-label="Exit the game">${svg(ICON.close, 22)}</button>
@@ -155,6 +156,7 @@
     r.innerHTML = `<div class="bk-phone">
       ${barHTML('game-phone', false)}
       <div class="bk-phone-body">
+        ${lobby.screen === 'tv' ? remoteHTML() : `
         <section class="bk-proster" aria-label="Players">
           <div class="bk-proster-top"><h2>Players</h2><span>${open === 1 ? '1 seat open' : open + ' seats open'}</span></div>
           <ul>${strip}<li class="bk-pseat is-open"><span class="bk-empty">${more}</span><b>More</b></li></ul>
@@ -163,10 +165,32 @@
         <div class="bk-phone-mid">
           ${stackHTML('phone')}
           ${stepperHTML()}
-        </div>
+        </div>`}
         ${dockHTML()}
       </div>
     </div>`;
+  }
+
+  /** Play on the TV: Bingo's phone controller (crucible-game-bingo apps/controller
+      LobbyController): dealt-in name, blurred card fan, stepper, invite card. */
+  function remoteHTML() {
+    const mine = me();
+    const backs = Array.from({ length: lobby.cards - 1 }, (_, n) => `<span class="bk-card-back" style="transform:rotate(${(n + 1) * 2}deg) translateY(${-(n + 1) * 7}px)"></span>`).join('');
+    return `<section class="bk-remote" aria-label="Bingo controller">
+      <p class="bk-remote-tv">${svg('<rect x="2.5" y="4.5" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 17v3.5"/>', 16)}Playing on the TV</p>
+      <p class="bk-remote-eyebrow">You’re dealt in as</p>
+      <div class="bk-remote-name"><b>${esc(mine?.name || 'You')}</b><span class="bk-remote-reroll" aria-hidden="true">${svg('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/>', 18)}</span></div>
+      <div class="bk-remote-fan" aria-hidden="true">${backs}${cardHTML(5, 'phone')}</div>
+      ${stepperHTML()}
+      <div class="bk-remote-invite"><span class="bk-remote-invite-icon">${svg(ICON.invite, 20)}</span><span class="bk-remote-invite-copy">It’s more fun<i>playing together.</i></span><button type="button" class="bk-remote-invite-btn" data-action="invite">Invite</button></div>
+    </section>`;
+  }
+
+  /** The party menu's switch: move the game between this phone and the TV. */
+  function switchScreen() {
+    if (!lobby) return;
+    lobby.screen = lobby.screen === 'tv' ? 'phone' : 'tv';
+    render();
   }
 
   function render() {
@@ -306,7 +330,7 @@
     const ctx = window.PartyPrototype?.getContext() || { players: [], currentId: null };
     const players = (Array.isArray(input.players) ? input.players : ctx.players).slice(0, MAX_SEATS).map(p => ({ id: String(p.id), name: String(p.name || 'Player'), character: avatarBank.resolve(p.character).id }));
     const launcher = input.launcher && players.find(p => p.id === String(input.launcher.id)) || players[0];
-    lobby = { players, host: launcher.id, me: ctx.currentId, ready: new Set([launcher.id]), out: new Set(), cards: 1, onBack: input.onBack };
+    lobby = { players, host: launcher.id, me: ctx.currentId, ready: new Set([launcher.id]), out: new Set(), cards: 1, onBack: input.onBack, screen: 'phone' };
     // The current player is always seated, even if the launch list omitted them.
     if (!players.some(p => p.id === lobby.me)) {
       const cur = ctx.players.find(p => p.id === lobby.me);
@@ -343,5 +367,5 @@
   /** The party changed (join, profile edit, leave): refresh the bars and seats. */
   function refresh() { if (lobby && !returning) render(); }
 
-  window.PartyBingoLobby = { show, hide, focus, readyAll, refresh, endGame, isOpen: () => !!lobby };
+  window.PartyBingoLobby = { show, hide, focus, readyAll, refresh, endGame, switchScreen, isOpen: () => !!lobby };
 }());

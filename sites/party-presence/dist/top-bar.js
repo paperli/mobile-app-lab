@@ -12,6 +12,8 @@
     headset:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="13.5" width="4" height="6" rx="1.6"/><rect x="17" y="13.5" width="4" height="6" rx="1.6"/><path d="M19 19.5c0 1.5-1.5 2.5-3.5 2.5h-1.5"/><rect x="11" y="20.6" width="3" height="2.8" rx="1.4" fill="currentColor" stroke="none"/>',
     slash:'<path d="M3.5 3.5l17 17"/>',
     invite:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 8v6M16 11h6"/>',
+    tv:'<rect x="2.5" y="4.5" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 17v3.5"/>',
+    phone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
     profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7 1.3 0 2.5.2 3.6.7"/><path d="M17.5 21.5l.4-2.3 3.6-3.6a1.4 1.4 0 0 1 2 2l-3.6 3.6z"/>',
     help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>',
     leave:'<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',
@@ -51,10 +53,12 @@
     }).join('');
   }
 
-  /** ctx: {key, desk, players, current, signedIn, mic, menuOpen, portrait(character, delay)}.
+  /** ctx: {key, desk, players, current, signedIn, mic, menuOpen, portrait(character, delay), screen}.
+      screen ('phone' | 'tv'): a phone in a game gets the quiet Play on the TV / on this
+      phone switch in its menu. Never passed on desktop or the hub.
       Desktop puts Invite on the bar (icon-only when narrow); the phone keeps it in the menu. */
   function markup(ctx) {
-    const {key='desk',desk=true,players,current,signedIn,mic,menuOpen,portrait} = ctx;
+    const {key='desk',desk=true,players,current,signedIn,mic,menuOpen,portrait,screen} = ctx;
     if(!signedIn) return `<button class="signed-out-button" data-action="sign-in">Sign in</button>`;
     const currentIsIn = players.some(p=>p.id===current.id);
     const count = players.length===1?'1 player':`${players.length} players`;
@@ -75,12 +79,12 @@
     const party = players.length ? `<div class="kit-more">
         ${trigger}
         <div class="kit-menu" id="${menuId}" role="menu" aria-label="Party" ${menuOpen?'':'hidden'}>
-          <p class="kit-menu-h">Party <span>${count}</span></p>
           <ul class="kit-menu-players">${rows}</ul>
           <hr>
           ${inviteItem}
           ${currentIsIn?`<button class="kit-menu-item" role="menuitem" data-profile-edit="${esc(current.id)}">${svg(ICON.profile,20)}Edit Profile</button>`:''}
           <button class="kit-menu-item" role="menuitem" data-action="get-support">${svg(ICON.help,20)}Get Support</button>
+          ${!desk && screen ? `<button class="kit-menu-item" role="menuitem" data-action="switch-screen">${svg(screen==='tv'?ICON.phone:ICON.tv,20)}${screen==='tv'?'Play on this phone':'I’m on TV'}</button>` : ''}
           ${currentIsIn?`<hr><button class="kit-menu-item is-danger" role="menuitem" data-action="leave-party">${svg(ICON.leave,20)}Leave Party</button>`:''}
         </div>
       </div>` : '';

@@ -54,7 +54,9 @@ follows the bar's width, not the window's. The bar is a Weekend-midnight (`#0a03
 stacks below it, so no game content sits behind it. Cerebral Combat's character select in the
 friend's browser gets the desktop bar (✕ + the Cerebral Combat logo, mic, party, Invite); its landscape
 phone lobby gets a 44px see-through version of the bar that floats over the game,
-shown or hidden by tapping any empty part of the game (or the tab at the top centre). `#top-bar` shows every state live. The party model lives in
+shown or hidden by tapping any empty part of the game (or the tab at the top centre). `#top-bar` shows every state live.
+
+**I’m on TV.** Per the per-player screen rule (a phone that scanned the TV's code uses the TV; a device that opened a link, and any desktop browser, uses its own screen; a player can switch), a phone in a game gets a quiet switch in the party menu, under Get Support: **I’m on TV** / **Play on this phone**. It never shows on the hub or on desktop. Flipping it moves the game between the phone (the web game in the Weekend app's web modal) and the TV, where the phone becomes the game's controller, redrawn from each repo's `apps/controller` lobby: Bingo's dealt-in name, blurred card fan, card stepper and invite card (`BingoRemote`), and Cerebral Combat's landscape "YOU'RE IN!" panel with START beside the slanted key art (`CCPhoneLobby`, art `img/cc/lobby-keyart.webp`). The party model lives in
 `src/store.ts` (`bingoSeats`, `joinParty`, `leaveParty`, `endGame`).
 
 ## Provenance
