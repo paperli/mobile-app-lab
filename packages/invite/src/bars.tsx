@@ -43,7 +43,7 @@ const DESK: Demo[] = [
   { key: 'muted', title: 'Mic muted', note: 'Hover the mic for its shortcut. When it’s on, the ring follows your input volume (simulated here), so the party can see who’s talking.', mode: 'lobby', micOn: false },
   { key: 'big', title: 'Big party, wide bar', note: 'A bar 720px or wider spreads up to 6 circles; past that, the leftmost fold into +N.', mode: 'hub', seats: BIG },
   { key: 'narrow', title: 'Big party, narrow bar', note: 'Under 720px the circles stack (4 max); under 560px Invite shrinks to an icon.', mode: 'hub', seats: BIG, narrow: true },
-  { key: 'menu', title: 'Party menu', note: 'On desktop Invite lives on the bar, so the menu has every player, Edit Profile, Get Support and Leave Party.', mode: 'lobby', menuOpen: true, tall: true },
+  { key: 'menu', title: 'Party menu', note: 'Click your own circle (the one with the ⋯ badge) to open it. On desktop Invite lives on the bar, so the menu has every player, Edit Profile, Get Support and Leave Party.', mode: 'lobby', menuOpen: true, tall: true },
 ];
 
 function Body({ mode, desk }: { mode: BarMode; desk?: boolean }) {
@@ -179,7 +179,7 @@ export function TopBarStates() {
         title="Desktop"
         lede={
           <>
-            The same bar across the top of the page, with the game logo after ✕ / ‹ and Invite as a pill on the right. Hover the mic for its shortcut; <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> (Ctrl+Shift+M on Windows) toggles the first bar’s mic.
+            The same bar across the top of the page, with the game logo after ✕ / ‹ and Invite as a pill on the right. Each player circle is its own button: hover for the name, click for that player’s profile; your own circle (with the ⋯ badge) opens the party menu. Hover the mic for its shortcut; <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> (Ctrl+Shift+M on Windows) toggles the first bar’s mic.
           </>
         }
       >

@@ -1,7 +1,8 @@
 /* The Weekend top bar, from the invite-link prototype (packages/invite TopBar),
    in its hub state: the Weekend logo on the left; on the right the mic toggle
-   and the party's stacked portraits, which open a menu with every player,
-   Invite a Friend, Edit Profile and Get Support. */
+   and the party's stacked portraits. On desktop each portrait shows the
+   player's name on hover and opens their profile on click; your own circle
+   (with the ⋯ badge) opens the party menu; on the phone the whole stack opens the menu. */
 (() => {
   'use strict';
   const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -23,20 +24,30 @@
     return `<button class="kit-circle kit-mic ${on?'is-on':'is-off'}" data-action="toggle-mic" data-desk="${desk}" aria-label="Mic" aria-pressed="${on}">${svg(on?ICON.headset:ICON.headset+ICON.slash)}${tip}</button>`;
   }
 
+  const DOTS = `<svg viewBox="0 0 12 4" width="10" height="4" aria-hidden="true">${ICON.dots}</svg>`;
   const WIDE_MAX = 6;   // circles fully shown when the bar is wide enough to spread them
   const NARROW_MAX = 4; // circles shown when the bar is narrow and they stack
 
   /** One direction: the current player is rightmost and fully shown; everyone else
       lines up leftwards in join order, each tucked under its right neighbour. */
-  function stackHTML(players,current,portrait) {
+  function stackHTML(players,current,portrait,desk=false,key='desk',menuOpen=false) {
     const row=[...players.filter(p=>p.id!==current.id),...players.filter(p=>p.id===current.id)];
     const n=row.length;
     const wide=n<=WIDE_MAX?n:WIDE_MAX-1, narrow=n<=NARROW_MAX?n:NARROW_MAX-1;
-    const chips=(n>WIDE_MAX?`<span class="kit-stack-more is-wide">+${n-wide}</span>`:'')+(n>NARROW_MAX?`<span class="kit-stack-more is-narrow">+${n-narrow}</span>`:'');
+    // Desktop: each circle is its own button (hover for the name, click for the profile)
+    // and the +N chip opens the party menu. Phone: the whole stack is one menu button.
+    const chip=(cls,more)=>desk
+      ? `<button class="kit-stack-more ${cls}" data-action="toggle-party" data-bar="${key}" aria-label="${more} more in the party">+${more}</button>`
+      : `<span class="kit-stack-more ${cls}">+${more}</span>`;
+    const chips=(n>WIDE_MAX?chip('is-wide',n-wide):'')+(n>NARROW_MAX?chip('is-narrow',n-narrow):'');
     return chips+row.map((p,i)=>{
       const fromRight=n-1-i;
-      const cls=`${p.id===current.id?'is-me':''} ${fromRight>=wide?'is-wide-hidden':''} ${fromRight>=narrow?'is-narrow-hidden':''}`;
-      return `<span class="kit-stack-dot ${cls}" data-edit="${esc(p.id)}" style="z-index:${i+1}">${portrait(p.character,i*1.1)}</span>`;
+      const me=p.id===current.id;
+      const cls=`${me?'is-me':''} ${fromRight>=wide?'is-wide-hidden':''} ${fromRight>=narrow?'is-narrow-hidden':''}`;
+      if(!desk) return `<span class="kit-stack-dot ${cls}" data-edit="${esc(p.id)}" style="z-index:${i+1}">${portrait(p.character,i*1.1)}</span>`;
+      // Your own circle (rightmost, with the ⋯ badge) opens the party menu.
+      if(me) return `<button class="kit-stack-dot is-button kit-party-toggle ${cls}" data-action="toggle-party" data-bar="${key}" aria-haspopup="menu" aria-controls="party-options-${key}" aria-expanded="${menuOpen}" aria-label="${esc(p.name)} (you): party menu" style="z-index:${i+1}">${portrait(p.character,i*1.1)}<span class="kit-party-more" aria-hidden="true">${DOTS}</span><span class="kit-tip" role="tooltip">${esc(p.name)} (you)</span></button>`;
+      return `<button class="kit-stack-dot is-button ${cls}" data-edit="${esc(p.id)}" aria-haspopup="dialog" aria-label="View ${esc(p.name)}’s profile" style="z-index:${i+1}">${portrait(p.character,i*1.1)}<span class="kit-tip" role="tooltip">${esc(p.name)}</span></button>`;
     }).join('');
   }
 
@@ -51,11 +62,18 @@
     const rows = players.map((p,i)=>`<li><button class="kit-menu-player" role="menuitem" data-edit="${esc(p.id)}">${portrait(p.character,i*1.1)}<b>${esc(p.name)}${p.id===current.id?' <i>(you)</i>':''}</b></button></li>`).join('');
     const join = currentIsIn ? '' : `<button class="join-back" data-action="rejoin">Join party</button>`;
     const inviteItem = desk || players.length>=6 ? '' : `<button class="kit-menu-item" role="menuitem" data-action="invite">${svg(ICON.invite,20)}Invite a Friend</button>`;
-    const party = players.length ? `<div class="kit-more">
-        <button class="kit-party" data-action="toggle-party" data-bar="${key}" aria-haspopup="menu" aria-controls="${menuId}" aria-expanded="${menuOpen}" aria-label="Party: ${count}">
+    const dots = `<svg viewBox="0 0 12 4" width="10" height="4" aria-hidden="true">${ICON.dots}</svg>`;
+    const trigger = desk
+      ? `<div class="kit-party is-split" role="group" aria-label="Party: ${count}">
+          <span class="kit-stack">${stackHTML(players,current,portrait,true,key,menuOpen)}</span>
+          ${currentIsIn?'':`<button class="kit-party-more kit-party-toggle" data-action="toggle-party" data-bar="${key}" aria-haspopup="menu" aria-controls="${menuId}" aria-expanded="${menuOpen}" aria-label="Party menu">${dots}</button>`}
+        </div>`
+      : `<button class="kit-party kit-party-toggle" data-action="toggle-party" data-bar="${key}" aria-haspopup="menu" aria-controls="${menuId}" aria-expanded="${menuOpen}" aria-label="Party: ${count}">
           <span class="kit-stack" aria-hidden="true">${stackHTML(players,current,portrait)}</span>
-          <span class="kit-party-more" aria-hidden="true"><svg viewBox="0 0 12 4" width="10" height="4" aria-hidden="true">${ICON.dots}</svg></span>
-        </button>
+          <span class="kit-party-more" aria-hidden="true">${dots}</span>
+        </button>`;
+    const party = players.length ? `<div class="kit-more">
+        ${trigger}
         <div class="kit-menu" id="${menuId}" role="menu" aria-label="Party" ${menuOpen?'':'hidden'}>
           <p class="kit-menu-h">Party <span>${count}</span></p>
           <ul class="kit-menu-players">${rows}</ul>

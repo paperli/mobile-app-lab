@@ -925,3 +925,26 @@ button.link-card:hover { filter: brightness(0.96); }
 @media (hover: none) { .home-anchor { opacity: 0.6; } }
 .hr-under { position: absolute; inset: 0; }
 .hr-under.is-pre { visibility: hidden; }
+
+/* Desktop party: each circle is a button. Hover lifts it with a sunshine ring and
+   shows the name; press shrinks it; click opens that player's profile. Your own
+   circle (rightmost, ⋯ badge) and the +N chip open the party menu. */
+.kit-party.is-split, .kit-party.is-split:active { transform: none; cursor: default; }
+.kit-stack-btn { position: relative; display: inline-grid; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 150ms ease-out; }
+.kit-stack-btn .kit-stack-dot { transition: box-shadow 150ms ease-out; }
+.kit-stack-btn:hover, .kit-stack-btn:focus-visible { z-index: 20 !important; transform: translateY(-2px); outline: none; }
+.kit-stack-btn:hover .kit-stack-dot, .kit-stack-btn:focus-visible .kit-stack-dot, .kit-stack-btn.is-me[aria-expanded='true'] .kit-stack-dot { box-shadow: 0 0 0 3px var(--stack-ring, #002050), 0 0 0 5px #ffda0a; }
+.kit-stack-btn:active { transform: scale(0.92); }
+.kit-stack-btn:hover .kit-tip, .kit-stack-btn:focus-visible .kit-tip { opacity: 1; transform: translate(-50%, 0); transition-delay: 150ms; }
+.kit-stack-btn.is-me[aria-expanded='true'] .kit-tip { display: none; }
+.kit-stack-btn .kit-party-more { right: -5px; bottom: -3px; }
+.kit-stack-btn.is-me:hover .kit-party-more, .kit-stack-btn.is-me[aria-expanded='true'] .kit-party-more { background: #ffda0a; color: #0a0322; border-color: #ffda0a; }
+.kit-stack > .kit-stack-btn + *, .kit-stack > * + .kit-stack-btn { margin-left: -9px; }
+.kit-stack-btn.is-narrow-hidden { display: none; }
+button.kit-stack-more { padding: 0; cursor: pointer; }
+button.kit-stack-more:hover { border-color: rgba(255, 255, 255, 0.4); }
+@container kitbar (min-width: 720px) {
+  .kit-stack > .kit-stack-btn + *, .kit-stack > * + .kit-stack-btn { margin-left: 0; }
+  .kit-stack-btn.is-narrow-hidden { display: inline-grid; }
+  .kit-stack-btn.is-wide-hidden { display: none; }
+}

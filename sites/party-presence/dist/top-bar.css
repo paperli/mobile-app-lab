@@ -61,6 +61,26 @@
 .kit-stack .portrait{width:36px;height:36px;padding:0;background:none}
 .kit-party:hover .kit-stack .portrait,.kit-party:focus-visible .kit-stack .portrait{background:none}
 .kit-stack-more{position:relative;z-index:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#000;border:2px solid rgba(255,255,255,.12);color:#f3f4f1;font:700 13px Arial,sans-serif;box-shadow:0 0 0 3px var(--stack-ring)}
+/* Desktop: every circle is a button with the player's name on hover (click: their
+   profile); your own circle carries the ⋯ badge and opens the party menu. */
+.kit-stack-dot.is-me .kit-party-more{right:-5px;bottom:-3px}
+.kit-stack-dot.is-me[aria-expanded="true"] .portrait{box-shadow:0 0 0 2px var(--sunshine)}
+.kit-stack-dot.is-me:hover .kit-party-more,.kit-stack-dot.is-me[aria-expanded="true"] .kit-party-more{background:var(--sunshine);color:var(--night);border-color:var(--sunshine)}
+.kit-stack-dot.is-me[aria-expanded="true"] .kit-tip{display:none}
+.kit-party.is-split:active{transform:none}
+.kit-stack-dot.is-button,.kit-stack-more[data-action]{padding:0;border-radius:50%;background:none;transition:transform 150ms ease-out}
+.kit-stack-more[data-action]{background:#000}
+.kit-stack-dot.is-button .portrait{transition:box-shadow 150ms ease-out}
+.kit-stack-dot.is-button:hover,.kit-stack-dot.is-button:focus-visible{z-index:20!important;transform:translateY(-2px)}
+.kit-stack-dot.is-button:hover .portrait,.kit-stack-dot.is-button:focus-visible .portrait{box-shadow:0 0 0 2px var(--sunshine)}
+.kit-stack-dot.is-button:active{transform:scale(.92)}
+.kit-stack-dot.is-button:focus-visible,.kit-party-toggle:focus-visible{outline:none}
+.kit-stack-dot:hover .kit-tip,.kit-stack-dot:focus-visible .kit-tip{opacity:1;transform:translate(-50%,0);transition-delay:150ms}
+.kit-stack-more[data-action]:hover{border-color:rgba(255,255,255,.4)}
+button.kit-party-more{padding:0;cursor:pointer}
+button.kit-party-more::before{content:'';position:absolute;inset:-6px}
+button.kit-party-more:hover,button.kit-party-more[aria-expanded="true"]{background:var(--sunshine);color:var(--night);border-color:var(--sunshine)}
+button.kit-party-more:focus-visible{box-shadow:0 0 0 2px var(--stack-ring),0 0 0 4px var(--sunshine)}
 .kit-party-more{position:absolute;z-index:10;right:0;bottom:1px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#000;color:#f3f4f1;border:1.5px solid rgba(255,255,255,.28);box-shadow:0 0 0 2px var(--stack-ring)}
 
 .kit-menu{position:absolute;z-index:30;top:calc(100% + 6px);right:0;width:256px;padding:6px;border-radius:18px;background:#000;border:2px solid rgba(255,255,255,.12);box-shadow:0 16px 40px rgba(0,0,0,.5);animation:kit-menu-in .18s var(--ease)}

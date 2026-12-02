@@ -149,7 +149,38 @@ const Svg = ({ d, size = 20 }: { d: JSX.Element; size?: number }) => (
 );
 
 /** Joined players' circles, overlapped; the current player always sits on top. */
-function PlayerStack({ seats, me, size = 36 }: { seats: BSeat[]; me: Who; size?: number }) {
+const MoreDots = () => (
+  <span className="kit-party-more" aria-hidden="true">
+    <svg viewBox="0 0 12 4" width="10" height="4">
+      <circle cx="2" cy="2" r="1.3" fill="currentColor" />
+      <circle cx="6" cy="2" r="1.3" fill="currentColor" />
+      <circle cx="10" cy="2" r="1.3" fill="currentColor" />
+    </svg>
+  </span>
+);
+
+/**
+ * On desktop (`desk`) every circle is its own button: hover shows the player's name,
+ * click opens their profile; your own circle (with the ⋯ badge) and the +N chip
+ * open the party menu. On the phone the stack is drawn inside one menu button.
+ */
+function PlayerStack({
+  seats,
+  me,
+  size = 36,
+  desk,
+  menu,
+  onMenu,
+  onProfile,
+}: {
+  seats: BSeat[];
+  me: Who;
+  size?: number;
+  desk?: boolean;
+  menu?: boolean;
+  onMenu?: () => void;
+  onProfile?: (x: BSeat) => void;
+}) {
   const joined = seats.filter((x) => x.state === 'joined');
   // One direction: the current player sits rightmost and fully shown; everyone
   // else lines up leftwards in join order, each tucked under its right neighbour.
@@ -159,6 +190,45 @@ function PlayerStack({ seats, me, size = 36 }: { seats: BSeat[]; me: Who; size?:
   // leftmost circles fold into a +N chip (one slot kept for the chip).
   const wideSlots = n <= STACK_WIDE_MAX ? n : STACK_WIDE_MAX - 1;
   const narrowSlots = n <= STACK_NARROW_MAX ? n : STACK_NARROW_MAX - 1;
+  if (desk) {
+    const chip = (cls: string, more: number) => (
+      <button type="button" className={`kit-stack-more ${cls}`} aria-label={`${more} more in the party`} onClick={onMenu}>
+        +{more}
+      </button>
+    );
+    return (
+      <span className="kit-stack">
+        {n > STACK_WIDE_MAX && chip('is-wide', n - wideSlots)}
+        {n > STACK_NARROW_MAX && chip('is-narrow', n - narrowSlots)}
+        {row.map((x, i) => {
+          const fromRight = n - 1 - i;
+          const cls = `${fromRight >= wideSlots ? 'is-wide-hidden' : ''} ${fromRight >= narrowSlots ? 'is-narrow-hidden' : ''}`;
+          const mine = x.who === me;
+          return (
+            <button
+              key={x.who}
+              type="button"
+              className={`kit-stack-btn ${mine ? 'is-me' : ''} ${cls}`}
+              style={{ zIndex: i + 1 }}
+              aria-haspopup={mine ? 'menu' : 'dialog'}
+              aria-expanded={mine ? !!menu : undefined}
+              aria-label={mine ? `${x.name} (you): party menu` : `View ${x.name}’s profile`}
+              onClick={mine ? onMenu : () => onProfile?.(x)}
+            >
+              <span className="kit-stack-dot" style={{ '--delay': `${i * 1.1}s` } as CSSProperties}>
+                <SeatDot name={x.name} who={x.who} size={size} color={x.color} />
+              </span>
+              {mine && <MoreDots />}
+              <span className="kit-tip" role="tooltip">
+                {x.name}
+                {mine && ' (you)'}
+              </span>
+            </button>
+          );
+        })}
+      </span>
+    );
+  }
   return (
     <span className="kit-stack" aria-hidden="true">
       {n > STACK_WIDE_MAX && <span className="kit-stack-more is-wide">+{n - wideSlots}</span>}
@@ -393,23 +463,31 @@ export function TopBar({
             <Svg d={mic ? Icon.headset : <>{Icon.headset}{Icon.slash}</>} size={compact ? 18 : 22} />
           </KitCircle>
           <div className="kit-more" ref={moreRef}>
-            <button
-              type="button"
-              className="kit-party"
-              aria-haspopup="menu"
-              aria-expanded={menu}
-              aria-label={`Party: ${joined.length} ${joined.length === 1 ? 'player' : 'players'}`}
-              onClick={() => setMenu((m) => !m)}
-            >
-              <PlayerStack seats={seats} me={me} size={compact ? 28 : 36} />
-              <span className="kit-party-more" aria-hidden="true">
-                <svg viewBox="0 0 12 4" width="10" height="4">
-                  <circle cx="2" cy="2" r="1.3" fill="currentColor" />
-                  <circle cx="6" cy="2" r="1.3" fill="currentColor" />
-                  <circle cx="10" cy="2" r="1.3" fill="currentColor" />
-                </svg>
-              </span>
-            </button>
+            {desk ? (
+              <div className="kit-party is-split" role="group" aria-label={`Party: ${joined.length} ${joined.length === 1 ? 'player' : 'players'}`}>
+                <PlayerStack
+                  seats={seats}
+                  me={me}
+                  size={compact ? 28 : 36}
+                  desk
+                  menu={menu}
+                  onMenu={() => setMenu((m) => !m)}
+                  onProfile={(x) => setNote(`Opening ${x.name}’s profile…`)}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="kit-party"
+                aria-haspopup="menu"
+                aria-expanded={menu}
+                aria-label={`Party: ${joined.length} ${joined.length === 1 ? 'player' : 'players'}`}
+                onClick={() => setMenu((m) => !m)}
+              >
+                <PlayerStack seats={seats} me={me} size={compact ? 28 : 36} />
+                <MoreDots />
+              </button>
+            )}
             {menu && (
               <>
                 <div className="kit-menu" role="menu" aria-label="Party">

@@ -201,7 +201,7 @@ function setMenu(menu,{focus=false}={}) {
   ['desk','phone','game-desk','game-phone'].forEach(key=>{
     const list=$(`#party-options-${key}`);
     if(list)list.hidden=menu!==`party-${key}`;
-    $(`.kit-party[data-bar="${key}"]`)?.setAttribute('aria-expanded',String(menu===`party-${key}`));
+    $(`.kit-party-toggle[data-bar="${key}"]`)?.setAttribute('aria-expanded',String(menu===`party-${key}`));
   });
   if(focus){pinnedMenu=menu;(menu?.startsWith('party-')?$(`#party-options-${menu.slice(6)}`):account)?.querySelector('[role="menuitem"]')?.focus();}
 }
@@ -418,7 +418,7 @@ function invite(trigger) {
   window.PartyGameTiles?.close();
   if(modal.open)closeModal();
   // From the phone menu, the sheet opens from the party button the menu belonged to.
-  const anchor=trigger?.closest('.kit-menu') ? trigger.closest('.kit-more')?.querySelector('.kit-party') : trigger;
+  const anchor=trigger?.closest('.kit-menu') ? trigger.closest('.kit-more')?.querySelector('.kit-party-toggle') : trigger;
   window.PartyInviteShare.open({
     hostName:state.current.name,
     url:partyInviteURL(),
@@ -539,10 +539,10 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && !modal.open){
     const wasOpen=state.menu;setMenu(null);
     if(wasOpen==='account')$('.account-trigger')?.focus();
-    if(wasOpen?.startsWith('party-'))$(`.kit-party[data-bar="${wasOpen.slice(6)}"]`)?.focus();
+    if(wasOpen?.startsWith('party-'))$(`.kit-party-toggle[data-bar="${wasOpen.slice(6)}"]`)?.focus();
   }
   if(state.layout==='topbar' && window.PartyTopBar.isMicShortcut(e) && !e.target.closest('input,textarea')){e.preventDefault();toggleMic();return;}
-  const partyButton=e.target.closest('.kit-party');
+  const partyButton=e.target.closest('.kit-party-toggle');
   if(e.key==='ArrowDown' && partyButton){e.preventDefault();setMenu(`party-${partyButton.dataset.bar}`,{focus:true});}
   if(e.key==='ArrowDown' && e.target.closest('.account-trigger')){e.preventDefault();setMenu('account',{focus:true});}
   const menu=e.target.closest('[role="menu"]');
