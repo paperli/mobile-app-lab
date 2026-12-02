@@ -343,7 +343,7 @@ function closeModal() {
 function characterGrid(selected) {
   const group=avatarBank.groups.find(g=>g.id===modalAvatarGroup)||avatarBank.groups[0];
   const choices=cast.filter(c=>c.group===group.id);
-  return `<div id="avatar-bank" class="avatar-bank"><div class="avatar-collections" role="group" aria-label="Avatar collections">${avatarBank.groups.map(g=>`<button class="avatar-collection ${g.id===group.id?'active':''}" data-avatar-group="${g.id}" aria-pressed="${g.id===group.id}">${g.short}</button>`).join('')}</div><div class="avatar-collection-heading"><h3>${group.name}</h3><span>${choices.length} characters</span></div><div class="character-grid" role="group" aria-label="${modalAvatarBrowse?'Browse':'Choose'} ${group.name} characters">${choices.map(c=>modalAvatarBrowse?`<div class="character-option" role="img" aria-label="${escapeHTML(c.name)}" title="${escapeHTML(c.name)}">${portrait(c.id)}</div>`:`<button class="character-option ${selected===c.id?'selected':''}" data-character="${c.id}" aria-pressed="${selected===c.id}" aria-label="Choose ${escapeHTML(c.name)} from ${escapeHTML(c.game)}" title="${escapeHTML(c.name)}">${portrait(c.id)}<span class="character-selected-mark">${icon('check',11)}</span></button>`).join('')}</div></div>`;
+  return `<div id="avatar-bank" class="avatar-bank"><div class="avatar-collections" role="group" aria-label="Avatar collections">${avatarBank.groups.map(g=>`<button class="avatar-collection ${g.id===group.id?'active':''}" data-avatar-group="${g.id}" aria-pressed="${g.id===group.id}">${g.short}</button>`).join('')}</div><div class="character-grid" role="group" aria-label="${modalAvatarBrowse?'Browse':'Choose'} ${group.name} characters">${choices.map(c=>modalAvatarBrowse?`<div class="character-option" role="img" aria-label="${escapeHTML(c.name)}" title="${escapeHTML(c.name)}">${portrait(c.id)}</div>`:`<button class="character-option ${selected===c.id?'selected':''}" data-character="${c.id}" aria-pressed="${selected===c.id}" aria-label="Choose ${escapeHTML(c.name)} from ${escapeHTML(c.game)}" title="${escapeHTML(c.name)}">${portrait(c.id)}<span class="character-selected-mark">${icon('check',11)}</span></button>`).join('')}</div></div>`;
 }
 function selectAvatarGroup(id) {
   if(!avatarBank.groups.some(g=>g.id===id))return;
@@ -365,10 +365,9 @@ function editPlayer(id,{account=false}={}) {
   modalDraft={...player};
   modalAvatarGroup=avatarBank.resolve(player.character).group;
   modalAvatarBrowse=false;
-  openModal(`<div class="modal-body">${modalHeading(account?'Manage Account':'Edit profile')}<p class="modal-copy">A name and a familiar face for game night.</p><div class="modal-profile-preview" id="profile-preview">${portrait(player.character)}<span><strong id="preview-name">${escapeHTML(player.name)}</strong><small>${id==='ken'?'Your Weekend identity':'Weekend player'}</small></span></div><label class="field-label" for="player-name">Player name</label><input class="name-input" id="player-name" maxlength="20" value="${escapeHTML(player.name)}" autocomplete="off" placeholder="Your player name"><span class="field-label">Choose your avatar</span>${characterGrid(player.character)}<div class="modal-buttons avatar-editor-actions"><button class="modal-secondary" data-action="close-modal">Cancel</button><button class="modal-primary" data-action="save-profile">Save changes</button></div><p class="modal-fine-print">Your profile carries across all three layouts.</p></div>`,{className:'avatar-bank-editor'});
+  openModal(`<div class="modal-body">${modalHeading(account?'Manage Account':'Edit profile')}<label class="field-label" for="player-name">Player name</label><input class="name-input" id="player-name" maxlength="20" value="${escapeHTML(player.name)}" autocomplete="off" placeholder="Your player name"><span class="field-label">Choose your avatar</span>${characterGrid(player.character)}<div class="modal-buttons avatar-editor-actions"><button class="modal-secondary" data-action="close-modal">Cancel</button><button class="modal-primary" data-action="save-profile">Save changes</button></div></div>`,{className:'avatar-bank-editor'});
   $('#player-name').addEventListener('input',e=>{
     modalDraft.name=e.target.value;
-    $('#preview-name').textContent=e.target.value.trim()||'Your name';
   });
   $('#player-name').focus({preventScroll:true});
 }
@@ -387,7 +386,6 @@ function chooseCharacter(character) {
     const selected=button.dataset.character===character;
     button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
   });
-  $('#profile-preview .portrait').outerHTML=portrait(character);
 }
 function confirmAction(kind) {
   const isLeave=kind==='leave-party';
