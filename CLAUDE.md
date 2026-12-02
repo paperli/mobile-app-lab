@@ -31,7 +31,7 @@ This document provides comprehensive context for Claude Code (or any AI assistan
 
 ## Prototype Topology
 
-Four prototypes ship together but stay independent — different rendering
+Five prototypes ship together but stay independent — different rendering
 stacks, different bundles, neither importing the other:
 
 ```
@@ -39,6 +39,7 @@ packages/tv          React + Vite        the game hub (?view=hub TV, ?view=hub-d
 packages/onboarding  Lightning 3 + Blits the first-run flow
 packages/preroll     plain DOM + Vite    Fire TV ad → pre-roll upsell → paywall
 packages/funnel      React + Vite        TikTok ad → game landing → sign-up/checkout → play
+packages/invite      React + Vite        share a lobby link → friend joins from Messages (Mac / iPhone)
         └── linked by navigation, never bundled together
 ```
 
@@ -58,6 +59,13 @@ game landing page (`#<game-id>`) → replicas of prod web-checkout sign-up/sign-
 and checkout → a Desktop | TV play page → the prod hub with `?game=<hubId>`
 (single merch-hero slide). `#demo` runs it inside a phone frame for presenting.
 Games and offers live in `packages/funnel/src/config.ts`.
+
+**The invite-link prototype** (`packages/invite`, hash routes `#fighter`,
+`#bingo-phone`, `#bingo-desktop`) shows a host phone and the friend's Mac or
+iPhone side by side: share sheet → Messages → the link opens the game
+(Cerebral Combat join page → character select in Safari; Bingo join page → App Clip card →
+Weekend App Clip, or Bingo in the browser). Game UIs are re-drawn from the
+`foundry-games` repos; see `packages/invite/README.md`.
 
 The onboarding is treated as a "game": hub9 and the prod hub (a prototype-only
 "Get Started" row, `?onboardingRow=false` hides it) carry a **Welcome to Weekend**
@@ -267,6 +275,7 @@ npm run dev:mobile       # Mobile only
 npm run dev:onboarding   # Onboarding prototype only (port 5175)
 npm run dev:preroll      # Fire TV pre-roll prototype only (port 5176)
 npm run dev:funnel       # Paid-social funnel prototype only (port 5177)
+npm run dev:invite       # Invite-link prototype only (port 5178)
 npm run demo:funnel      # Pages build of everything, served on :4180 (e.g. for ngrok)
 ```
 
@@ -278,11 +287,11 @@ npm run typecheck        # Type check all packages
 
 ### Building the GitHub Pages bundle
 ```bash
-npm run build:pages      # shared → tv demo → onboarding → preroll → funnel, into packages/tv/dist-demo
+npm run build:pages      # shared → tv demo → onboarding → preroll → funnel → invite, into packages/tv/dist-demo
 ```
 The hub lands at `/<base>/`, the onboarding at `/<base>/onboarding/`, the
-pre-roll at `/<base>/preroll/` (landing page; the prototype is `play.html`) and
-the funnel at `/<base>/funnel/`, in one artifact. Order matters: the TV demo
+pre-roll at `/<base>/preroll/` (landing page; the prototype is `play.html`),
+the funnel at `/<base>/funnel/` and the invite flows at `/<base>/invite/`, in one artifact. Order matters: the TV demo
 build empties `dist-demo`, and the later builds write into it. `.github/workflows/deploy-hub-demo.yml` runs
 this on push.
 
@@ -464,6 +473,7 @@ scanner.start()
 | Onboarding | 5175 | https://localhost:5175 | https://YOUR_IP:5175 |
 | Pre-roll | 5176 | https://localhost:5176/preroll/ | https://YOUR_IP:5176/preroll/ |
 | Funnel | 5177 | https://localhost:5177/funnel/ | https://YOUR_IP:5177/funnel/ |
+| Invite | 5178 | https://localhost:5178/invite/ | https://YOUR_IP:5178/invite/ |
 
 ## Files to Know
 

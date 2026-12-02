@@ -4,8 +4,10 @@ name: Deploy Hub Demo to Pages
 # artifact: the hub-layout demo (packages/tv) at the site root, and the
 # Lightning/Blits onboarding (packages/onboarding) at /onboarding/, the
 # Fire TV pre-roll upsell (packages/preroll) at /preroll/, and the paid-social
-# funnel (packages/funnel) at /funnel/, and the buildless party-presence
-# exploration (sites/party-presence) at /party-presence/.
+# funnel (packages/funnel) at /funnel/, the invite-link flows (packages/invite)
+# at /invite/, and the buildless party-presence exploration
+# (sites/party-presence) at /party-presence/ (desktop hub) and
+# /party-presence/phone.html (phone hub).
 # Requires Settings → Pages → Source = "GitHub Actions".
 
 on:
@@ -16,6 +18,7 @@ on:
       - 'packages/onboarding/**'
       - 'packages/preroll/**'
       - 'packages/funnel/**'
+      - 'packages/invite/**'
       - 'packages/ui-weekend/**'
       - 'packages/shared/**'
       - 'sites/party-presence/**'
@@ -42,7 +45,7 @@ jobs:
           cache: npm
       - run: npm ci
       # Shared package compiles to dist and must be built before the TV app.
-      # build:pages chains shared -> tv demo -> onboarding -> preroll -> funnel;
+      # build:pages chains shared -> tv demo -> onboarding -> preroll -> funnel -> invite;
       # the later builds write into the TV demo's output, so the order matters.
       - run: npm run build:pages
       - name: Include party presence prototype

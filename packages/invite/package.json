@@ -1,0 +1,24 @@
+{
+  "name": "@mobile-app-lab/invite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Invite-link prototype — share a game lobby link from the phone, a friend joins from Messages on a Mac or iPhone",
+  "scripts": {
+    "dev": "vite --port 5178",
+    "build": "tsc --noEmit && vite build",
+    "build:pages": "tsc --noEmit && PAGES_OUT_DIR=../tv/dist-demo/invite VITE_HUB_URL=../party-presence/index.html vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.45",
+    "@types/react-dom": "^18.2.18",
+    "@vitejs/plugin-react": "^4.2.1",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.8"
+  }
+}
