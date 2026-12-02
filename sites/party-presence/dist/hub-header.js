@@ -10,7 +10,7 @@
 
   function refresh() {
     if(!hub || !scroller)return;
-    const supported=hub.dataset.layout==='line' || hub.dataset.layout==='bar';
+    const supported=['line','bar','topbar'].includes(hub.dataset.layout);
     let compact=supported && hub.dataset.headerCompact==='true';
     if(!supported || scroller.scrollTop<=EXPAND_AT)compact=false;
     else if(scroller.scrollTop>=COMPACT_AT)compact=true;

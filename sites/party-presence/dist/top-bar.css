@@ -1,10 +1,19 @@
 /* The Weekend top bar (packages/invite TopBar) in its hub state.
-   56px Weekend-midnight strip; the hub stacks below it, so no artwork sits
-   behind the bar. 40px circle buttons: black, 2px hairline, warm-white icons. */
+   56px, see-through on the hub: it floats over the hero with a soft shade
+   behind the logo and the controls, and fades to midnight once you scroll. 40px circle buttons: black, 2px hairline, warm-white icons. */
 .hub-shell[data-layout="topbar"],.phone-screen{--stack-ring:#0a0322}
 /* Each bar is a size container, so the party adapts to the bar, not the window. */
 .hub-shell[data-layout="topbar"] .hub-header,.ph-bar{container:kitbar / inline-size}
-.hub-shell[data-layout="topbar"] .hub-header{position:sticky;inset:auto;top:0;width:100%;height:56px;min-height:56px;flex-shrink:0;padding:0 24px;gap:12px;background:#0a0322;border-bottom:1px solid rgba(255,255,255,.08);z-index:80}
+.hub-shell[data-layout="topbar"] .hub-header{position:sticky;inset:auto;top:0;width:100%;height:56px;min-height:56px;flex-shrink:0;padding:0 24px;gap:12px;background:transparent;margin-bottom:-56px;z-index:80;transition:background-color 220ms ease-out}
+/* No solid strip on the hub: the bar floats over the hero, and a soft shade sits
+   behind the logo and behind the controls (like the party line layout), fading
+   into the scene. Once the hub scrolls, a midnight fade comes in so the shelves
+   passing underneath don't fight the controls. */
+.hub-shell[data-layout="topbar"] .hub-header::before{content:'';position:absolute;left:-40px;top:-36px;width:320px;height:140px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 40% 45%,rgba(3,1,12,.72) 0%,rgba(3,1,12,.5) 34%,rgba(3,1,12,.18) 60%,transparent 78%);filter:blur(14px)}
+.hub-shell[data-layout="topbar"] .header-party{position:relative;isolation:isolate}
+.hub-shell[data-layout="topbar"] .header-party::before{content:'';position:absolute;inset:-34px -44px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 55% 45%,rgba(3,1,12,.78) 0%,rgba(3,1,12,.56) 34%,rgba(3,1,12,.22) 58%,transparent 78%);filter:blur(15px)}
+.hub-shell[data-layout="topbar"] .hub-header::after{content:'';position:absolute;left:0;right:0;top:0;height:96px;z-index:-2;pointer-events:none;background:linear-gradient(rgba(10,3,34,.96),rgba(10,3,34,.88) 58%,transparent);opacity:0;transition:opacity 220ms ease-out}
+.hub-shell[data-layout="topbar"][data-header-compact="true"] .hub-header::after{opacity:1}
 .hub-shell[data-layout="topbar"] .weekend-logo{width:auto;height:24px}
 .hub-shell[data-layout="topbar"] .header-party{gap:12px}
 .hub-shell[data-layout="topbar"] .join-back{min-height:40px}
