@@ -120,10 +120,12 @@ export function ShareSheet({ link, onMessages, onClose, hint = true }: { link: L
 export function IMessageCompose({ text, link, onSend, onCancel }: { text: string; link: LinkPreview; onSend: () => void; onCancel: () => void }) {
   const [draft, setDraft] = useState(text);
   const [sending, setSending] = useState(false);
+  const sendTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(sendTimer.current), []);
   const send = () => {
     if (sending) return;
     setSending(true);
-    window.setTimeout(onSend, 650);
+    sendTimer.current = window.setTimeout(onSend, 650);
   };
   return (
     <div className="ios-app ios-msg is-compose">

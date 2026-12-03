@@ -13,6 +13,7 @@ npm run dev:invite            # https://localhost:5178/invite/
 | `#` | Landing page: design principles, invite flows, components, hub prototypes. `#flows`, `#components` and `#hubs` open it at that section (shareable) |
 | `#fighter` | Cerebral Combat: phone lobby (landscape) → share sheet → Messages → Mac Messages → web join page in Safari (who challenged you, name + Join the fight) → Safari character select (P1 host, P2 friend) → VS |
 | `#bingo-phone` | Bingo: phone lobby → share → Messages → friend's iPhone → web join page (name + Join) → App Clip card (Play) → Weekend App Clip → lobby seat 2. The card's “Get the full app” link is a side trip: App Store (Get → Open) → Weekend app → lobby |
+| `#keep-playing` | Start with Maya and Sam in Bingo, play another round, then return to the hub and launch Cerebral Combat with the same party |
 | `#top-bar` | The shared top bar's states, live: lobby ✕ (Exit anyway → back to the hub), gameplay ‹, hub logo, mic, big-party stacking (phone, wide and narrow desktop), party menu, and Cerebral Combat's landscape bar |
 | `#bingo-desktop` | Bingo: phone lobby → share → Messages → Mac Messages → web join page → desktop Bingo lobby in the browser |
 
@@ -25,8 +26,26 @@ Shown on the home page and in each flow's sidebar (`PRINCIPLES` in `src/App.tsx`
 1. **Sharing just works.** One link carries the whole invite.
    - As a host, I want to send my friends one link from the lobby, so inviting them takes seconds.
    - As an invited friend, I want that link to take care of every setup step, so one tap gets me playing with my friends.
-2. **Playing again is a no-brainer.** Once a group is together, it stays together. *(Not in this prototype yet.)*
+2. **Playing again is a no-brainer.** Once a group is together, it stays together.
    - As a player in a party, I want to pick the next game for our whole group, so we keep playing together.
+
+## Replay and switch games
+
+All three invite flows continue into short simulated rounds. The first player in
+the game lobby hosts. At the results, they can choose **Play again** to start the
+next round or **Back to lobby** to bring both players back to the current game’s
+lobby. Other players see the result. On returning, Bingo players ready up again
+and Cerebral Combat players can change their fighter before starting.
+During a round, the host’s **‹** asks for confirmation before ending the round
+and returning the party to the game lobby. From the lobby or the host’s results,
+**✕** asks for confirmation before returning the party to the hub.
+Choose **Bingo** or **Cerebral Combat** in either hub to launch it on both devices.
+The chooser hosts the next game. Bingo resets readiness and Cerebral Combat
+opens fighter selection, including on a friend's iPhone in landscape.
+
+The stage owns the game and round clock. Its embedded Party Presence hubs play
+the launcher's avatar-to-tile animation and send the launch choice back to the
+stage. The browser simulates gameplay and results. No live room is created.
 
 ## Bingo lobby: Lobby Party Flow
 

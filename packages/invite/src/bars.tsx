@@ -103,7 +103,7 @@ function Frame({ d, desk, hotkey }: { d: Demo; desk?: boolean; hotkey?: boolean 
     <figure className={`tb-item ${desk ? 'is-desk' : 'is-phone'} ${d.narrow ? 'is-narrow' : ''}`}>
       <div className={`tb-frame ${d.tall || ended ? 'is-tall' : ''}`} style={{ '--sa-t': desk ? '0px' : '10px', '--sa-b': '0px' } as CSSProperties}>
         {ended ? (
-          <BackToHub key={run} by="host" me="host" seats={seats} game="Bingo" desk={desk}>
+          <BackToHub key={run} by="host" me="host" seats={seats} desk={desk}>
             {screen}
           </BackToHub>
         ) : (

@@ -95,7 +95,13 @@ const state = {
    only the phone hub, with no exploration chrome. ?party=Maya,Sam seats that
    party (the first name is you). */
 const EMBED=['desk','phone'].includes(initialParams.get('embed'))?initialParams.get('embed'):null;
+const MANAGED=Boolean(EMBED && initialParams.get('managed')==='1' && window.parent!==window);
 if(EMBED)document.documentElement.dataset.embed=EMBED;
+if(MANAGED)document.documentElement.dataset.managed='true';
+const bingoGame=games.find(game=>game.id==='bingo');
+const fighterGame={id:'fighter',name:'Cerebral Combat',meta:'Fighting · 2 players',tile:'assets/tile-fighter.webp'};
+const partyGames=[bingoGame,fighterGame];
+if(MANAGED)games.push(fighterGame);
 /* Two endpoints: index.html is the desktop hub, phone.html the phone hub
    (phone.html is index.html with data-view="phone"; see make-phone-page.py).
    Old ?view=phone links forward to phone.html. */
@@ -105,11 +111,34 @@ if(!EMBED && initialParams.get('view')==='phone' && document.documentElement.dat
 const VIEW=document.documentElement.dataset.view==='phone'?'phone':'desktop';
 if(!EMBED)document.documentElement.dataset.view=VIEW;
 document.querySelectorAll('.view-switch a').forEach(a=>{if(a.dataset.view===VIEW)a.setAttribute('aria-current','page');});
-const partyNames=(initialParams.get('party')||'').split(',').map(n=>n.trim().slice(0,24)).filter(Boolean).slice(0,6);
-if(partyNames.length){
-  state.players=partyNames.map((name,i)=>({...fakePlayers[i],name}));
-  state.current={...state.players[0]};
+function readParty(value) {
+  if(!value)return [];
+  if(value.startsWith('[')){
+    try{
+      const players=JSON.parse(value);
+      if(Array.isArray(players))return players;
+    }catch{/* A legacy comma-separated name may start with '['. */}
+  }
+  return value.split(',').map(name=>({name}));
 }
+function syncPartyProfiles(profiles) {
+  const players=profiles.filter(profile=>typeof profile?.name==='string' && profile.name.trim())
+    .slice(0,fakePlayers.length)
+    .map((profile,i)=>({
+      ...fakePlayers[i],
+      name:profile.name.trim().slice(0,24),
+      character:avatarBank.has(profile.character)?profile.character:fakePlayers[i].character
+    }));
+  if(!players.length || (players.length===state.players.length && players.every((player,i)=>{
+    const previous=state.players[i];
+    return player.id===previous.id && player.name===previous.name && player.character===previous.character;
+  })))return false;
+  state.players=players;
+  state.current={...state.players[0]};
+  return true;
+}
+syncPartyProfiles(readParty(initialParams.get('party')));
+let managedLaunching=false;
 let toastTimer, joinTimer, newestTimer, menuCloseTimer;
 let pinnedMenu = null;
 let modalDraft = null;
@@ -394,6 +423,7 @@ function saveProfile() {
   if(next.id==='ken')state.current={...next};
   state.players=state.players.map(p=>p.id===next.id?{...next}:p);
   renderParty();closeModal();showToast('A fresh face for game night.');
+  if(MANAGED)window.parent.postMessage({type:'weekend:hub-profile',name,character:next.character},location.origin);
 }
 function chooseCharacter(character) {
   if(!modalDraft || !avatarBank.has(character))return;
@@ -498,6 +528,15 @@ function previewGame(id) {
   openModal(`<div class="modal-body">${modalHeading(game.name)}<img class="modal-game-art" src="${game.tile || `assets/tile-${game.id}.webp`}" alt="${game.name}"><p class="modal-copy">${game.meta}. Your party of ${state.players.length} is here for game night.</p><div class="modal-game-actions">${['jeopardy','song-quiz','wheel-of-fortune'].includes(id)?`<button class="modal-primary" data-feature-game="${id}">Feature on the hub</button>`:''}<button class="modal-secondary" data-action="close-modal">Keep exploring</button></div><p class="modal-fine-print">Game preview only. This exploration is all about the party.</p></div>`);
 }
 
+function playGame(id) {
+  if(MANAGED && partyGames.some(game=>game.id===id)){
+    if(!managedLaunching)window.parent.postMessage({type:'weekend:hub-launch',game:id},location.origin);
+    return;
+  }
+  if(id==='bingo' && window.PartyLaunchDemo)return window.PartyLaunchDemo.launchSelf();
+  return previewGame(id);
+}
+
 function toggleMic() {
   state.mic=!state.mic;
   window.PartyTopBar.setMic(state.mic);
@@ -537,7 +576,7 @@ document.addEventListener('click',e=>{
   if(button.dataset.avatarGroup)return selectAvatarGroup(button.dataset.avatarGroup);
   if(button.dataset.character)return chooseCharacter(button.dataset.character);
   if(button.dataset.previewPartyIcon)return previewPartyIcon(button.dataset.previewPartyIcon);
-  if(button.dataset.openGame)return button.dataset.openGame==='bingo'&&window.PartyLaunchDemo?.launchSelf?window.PartyLaunchDemo.launchSelf():previewGame(button.dataset.openGame);
+  if(button.dataset.openGame)return playGame(button.dataset.openGame);
   if(button.dataset.game)return changeHero(button.dataset.game);
   if(button.dataset.featureGame){changeHero(button.dataset.featureGame);closeModal();return}
   if(button.dataset.action && actions[button.dataset.action])return actions[button.dataset.action](button);
@@ -589,9 +628,13 @@ window.addEventListener('popstate',()=>{
   else if(modal.classList.contains('party-icon-picker'))closeModal();
 });
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-$('#popular-games').innerHTML=[...games.slice(0,3),games.find(game=>game.id==='bingo'),games[3]].map(gameTile).join('');
+$('#popular-games').innerHTML=(MANAGED?[...partyGames,...games.slice(0,4)]:[...games.slice(0,3),bingoGame,games[3]]).map(gameTile).join('');
 const phoneTile=game=>`<button class="ph-tile" data-open-game="${game.id}" aria-label="${escapeHTML(game.name)}"><img src="${game.tile || `assets/tile-${game.id}.webp`}" alt="" width="800" height="450" loading="lazy"><span>${escapeHTML(game.name)}</span></button>`;
-if($('#phone-games'))$('#phone-games').innerHTML=games.map(phoneTile).join('');
+if($('#phone-games')){
+  const phoneGames=MANAGED?[...partyGames,...games.filter(game=>!partyGames.includes(game))]:games;
+  $('#phone-games').innerHTML=phoneGames.map(phoneTile).join('');
+  $('.ph-title span').textContent=`${phoneGames.length} unlocked`;
+}
 $('#party-games').innerHTML=[games[5],games[3],games[6],games[7],games[8],games[9]].map(gameTile).join('');
 setLayout(state.layout);
 window.PartyTopBar.voice(state.mic);
@@ -602,9 +645,30 @@ window.PartyPrototype={
   getContext:()=>({players:state.players.map(player=>({...player})),currentId:state.current.id}),
   getGames:()=>games.map(game=>({...game})),
   openGame:previewGame,
-  playGame:id=>id==='bingo'?window.PartyLaunchDemo?.launchSelf():previewGame(id),
+  playGame,
   dismissOverlays:()=>{window.PartyGameTiles?.close();setMenu(null);if(modal.open)closeModal();},
   /** The top bar's right side (mic, party, desktop Invite) for an in-game bar. */
   topBarHTML:(key,desk,extra={})=>window.PartyTopBar.markup({key,desk,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu===`party-${key}`,portrait,...extra}),
   toast:showToast
 };
+
+if(MANAGED)window.addEventListener('message',event=>{
+  if(event.source!==window.parent || event.origin!==location.origin)return;
+  if(event.data?.type==='weekend:sync-party' && Array.isArray(event.data.party)){
+    if(syncPartyProfiles(event.data.party))renderParty();
+    return;
+  }
+  if(event.data?.type!=='weekend:play-launch' || managedLaunching)return;
+  const {game:id,actorIndex}=event.data;
+  const game=partyGames.find(game=>game.id===id);
+  const actor=Number.isInteger(actorIndex)?state.players[actorIndex]:null;
+  if(!game || !actor)return;
+  managedLaunching=true;
+  const onReady=()=>window.parent.postMessage({type:'weekend:launch-finished',game:id},location.origin);
+  if(EMBED==='phone'){
+    window.PartyPrototype.dismissOverlays();
+    window.PartyPhoneLaunch?.start(actor,{self:actor.id===state.current.id,game,onReady});
+  }else{
+    window.PartyLaunchDemo?.launch(actor.id,{game,onReady});
+  }
+});

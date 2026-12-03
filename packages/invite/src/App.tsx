@@ -6,16 +6,27 @@ import { AppClipCard, AppStore, IMessageCompose, IMessageThread, MacMessages, Ma
 import { CCJoinPage, CCPhoneLobby, CCWebSelect, type HostPhase } from './fighter';
 import { TopBarStates } from './bars';
 import { BingoDesktopLobby, BingoJoinPage, BingoPhoneLobby, WeekendLaunch } from './bingo';
-import { BackToHub, HUB_URL } from './hubreturn';
+import { BackToHub, HUB_URL, PartyHub, REDUCED_RETURN_MS, RETURN_MS } from './hubreturn';
+import { resetProfiles } from './party-modals';
+import { PartyRound, DEMO_ROUND_MS } from './round';
 import {
-  HOST_NAME,
+  GAME_NAMES,
   SCENARIOS,
+  advanceParty,
   asset,
   bingoSeats,
+  fighterPick,
   go,
   endGame,
+  isInviteRound,
   joinParty,
   leaveParty,
+  lockFighter,
+  nameOf,
+  partySeats,
+  replayRound,
+  returnToLobby,
+  startBingo,
   toggleReady,
   guestName,
   inviteText,
@@ -28,9 +39,9 @@ import {
   set,
   stepIndex,
   useStore,
-  type BSeat,
   type ScenarioId,
   type State,
+  type Who,
 } from './store';
 
 // ── Routing ────────────────────────────────────────────────────────────────
@@ -48,7 +59,8 @@ function useHash() {
 
 export function App() {
   const hash = useHash();
-  if (isScenarioId(hash)) return <Stage id={hash} />;
+  if (isScenarioId(hash)) return <Stage key={hash} id={hash} />;
+  if (hash === 'keep-playing') return <Stage key={hash} id="bingo-desktop" fromParty />;
   if (hash === 'top-bar') return <TopBarStates />;
   // #flows, #components and #hubs are shareable anchors into the landing page.
   return <Home anchor={TOC.some((t) => t.id === hash) ? hash : null} />;
@@ -58,8 +70,8 @@ export function App() {
 
 const linkFor = (s: State): LinkPreview =>
   scenario(s).game === 'fighter'
-    ? { image: asset('img/cc/lobby-bg.webp'), title: `${HOST_NAME} challenged you to Cerebral Combat`, url: inviteUrl(s) }
-    : { image: asset('img/bingo/tile.jpg'), title: `${HOST_NAME} saved you a seat at Bingo`, url: inviteUrl(s) };
+    ? { image: asset('img/cc/lobby-bg.webp'), title: `${s.hostName} challenged you to Cerebral Combat`, url: inviteUrl(s) }
+    : { image: asset('img/bingo/tile.jpg'), title: `${s.hostName} saved you a seat at Bingo`, url: inviteUrl(s) };
 
 /** Briefly true after `key` changes: a page load in the browser chrome. */
 function useLoading(key: string, ms = 700) {
@@ -78,24 +90,12 @@ function HostScreen({ s }: { s: State }) {
   const sc = scenario(s);
   const link = linkFor(s);
   const sent = reached(s, 'inbox');
-  const share = () => go('share');
+  const share = s.phase === 'lobby' && !s.members.includes('guest') ? () => go('share') : undefined;
 
   let lobby: ReactNode;
   if (sc.game === 'fighter') {
     const phase: HostPhase = s.step === 'joined' ? 'ready' : s.step === 'select' ? 'picking' : sent ? 'invited' : 'waiting';
-    const friendSeat: BSeat['state'] | null = phase === 'picking' || phase === 'ready' ? 'joined' : null; // no Invited seat: the friend shows up once they join
-    const ccSeats: BSeat[] = [
-      { who: 'host', name: s.hostName, state: 'joined', crown: true },
-      ...(friendSeat ? [{ who: 'guest' as const, name: guestName(s), state: friendSeat, ready: phase === 'ready' }] : []),
-    ];
-    lobby = <CCPhoneLobby me={s.hostFighter} friend={s.step === 'joined' ? s.guestFighter : null} phase={phase} onShare={share} shareHint={s.step === 'lobby'} seats={ccSeats} onExit={() => endGame('host')} />;
-    // ✕ → Exit for everyone: the game ends on both devices and the party heads back to the hub.
-    if (s.ended)
-      return (
-        <BackToHub onArrive={landHome} by={s.ended} me="host" seats={ccSeats} game="Cerebral Combat" landscape>
-          {lobby}
-        </BackToHub>
-      );
+    lobby = <CCPhoneLobby me={s.hostFighter} friend={s.guestFighter} phase={phase} onShare={share} shareHint={s.step === 'lobby'} seats={partySeats(s)} onExit={() => endGame('host')} />;
   } else {
     // Maya pressed Sit Out: her phone is back on the name step.
     if (!s.order.includes('host')) return <HostSetup s={s} />;
@@ -106,19 +106,13 @@ function HostScreen({ s }: { s: State }) {
         started={s.step === 'started'}
         onInvite={share}
         inviteHint={s.step === 'lobby'}
-        onStart={startGame}
+        onStart={() => startBingo('host')}
         startHint={s.step === 'ready'}
-        onLeave={() => leaveParty('host')}
+        onLeave={() => leaveParty('host', s.gameCount, s.run)}
         onReady={() => toggleReady('host')}
         onExit={() => endGame('host')}
       />
     );
-    if (s.ended)
-      return (
-        <BackToHub onArrive={landHome} by={s.ended} me="host" seats={bingoSeats(s)} game="Bingo">
-          {lobby}
-        </BackToHub>
-      );
   }
 
   if (s.step === 'compose')
@@ -131,9 +125,6 @@ function HostScreen({ s }: { s: State }) {
   );
 }
 
-const startGame = () => go('started');
-/** Everyone landed on the hub after Exit for everyone (Cerebral Combat's phone turns back to portrait). */
-const landHome = () => set({ home: true });
 const guestJoins = () => joinParty('guest');
 
 function HostSetup({ s }: { s: State }) {
@@ -165,43 +156,37 @@ function GuestScreen({ s }: { s: State }) {
   const before = !reached(s, 'inbox');
   const open = () => go('join');
 
+  if (!s.members.includes('guest') && (s.ended || s.phase !== 'lobby' || !isInviteRound(s)) && !before) {
+    const expired = <div className="stage-invite-ended"><h2>This invite has expired</h2><p>{s.hostName} has moved on from this lobby.</p></div>;
+    return sc.guestDevice === 'mac'
+      ? <MacSafari url={url} title="Weekend">{expired}</MacSafari>
+      : <SafariIOS url={url}>{expired}</SafariIOS>;
+  }
   if (s.step === 'inbox' || before) {
     return sc.guestDevice === 'mac' ? (
-      <MacMessages from={HOST_NAME} text={inviteText(s)} link={link} onOpen={open} arrived={!before} />
+      <MacMessages from={s.hostName} text={inviteText(s)} link={link} onOpen={open} arrived={!before} />
     ) : (
-      <IMessageThread from={HOST_NAME} text={inviteText(s)} link={link} onOpen={open} arrived={!before} />
+      <IMessageThread from={s.hostName} text={inviteText(s)} link={link} onOpen={open} arrived={!before} />
     );
   }
 
   if (sc.game === 'fighter') {
-    const ccSeats: BSeat[] = [
-      { who: 'host', name: s.hostName, state: 'joined', crown: true },
-      { who: 'guest', name: guestName(s), state: 'joined', ready: s.step === 'joined' },
-    ];
     const select = (
       <CCWebSelect
         host={s.hostFighter}
         pick={s.guestFighter}
         locked={s.step === 'joined'}
         onPick={(id) => set({ guestFighter: id })}
-        onLock={() => go('joined', { guestReady: true })}
-        seats={ccSeats}
+        onLock={() => lockFighter('guest')}
+        seats={partySeats(s)}
         onExit={() => endGame('guest')}
       />
     );
-    if (s.ended)
-      return (
-        <MacSafari url="weekend.com" title="Weekend" loading={false}>
-          <BackToHub onArrive={landHome} by={s.ended} me="guest" seats={ccSeats} game="Cerebral Combat" desk>
-            {select}
-          </BackToHub>
-        </MacSafari>
-      );
     return (
       // Two page loads: the link opens the join page, then Join opens character select.
       <MacSafari url={url} title="Cerebral Combat · Weekend" loading={loading && s.step !== 'joined'}>
         {loading && s.step !== 'joined' ? null : s.step === 'join' ? (
-          <CCJoinPage host={s.hostName} hostFighter={s.hostFighter} name={s.guestName} onName={(v) => set({ guestName: v })} onJoin={() => go('select')} />
+          <CCJoinPage host={s.hostName} hostFighter={s.hostFighter} name={s.guestName} onName={(v) => set({ guestName: v })} onJoin={() => joinParty('guest', { step: 'select' })} />
         ) : (
           select
         )}
@@ -215,27 +200,23 @@ function GuestScreen({ s }: { s: State }) {
     me: 'guest' as const,
     seats,
     started: s.step === 'started',
-    onStart: startGame,
+    onStart: () => startBingo('guest'),
     startHint: s.step === 'ready',
     readyHint: s.step === 'joined',
-    onLeave: () => leaveParty('guest'),
+    onLeave: () => leaveParty('guest', s.gameCount, s.run),
     onReady: () => toggleReady('guest'),
     onExit: () => endGame('guest'),
   };
   // Back from the lobby (Sit Out): the name is kept and focused.
   const returning = s.guestLeft;
   if (sc.guestDevice === 'mac') {
-    const page = s.ended ? (
-      <BackToHub onArrive={landHome} by={s.ended} me="guest" seats={seats} game="Bingo" desk>
-        <BingoDesktopLobby {...lobbyProps} />
-      </BackToHub>
-    ) : inLobby ? (
+    const page = inLobby ? (
       <BingoDesktopLobby {...lobbyProps} />
     ) : (
       <BingoJoinPage device="desktop" host={s.hostName} name={s.guestName} onName={(v) => set({ guestName: v })} onJoin={guestJoins} focus={returning} seats={seats} />
     );
     return (
-      <MacSafari url={s.ended ? 'weekend.com' : url} title={s.ended ? 'Weekend' : 'Bingo · Weekend'} loading={loading}>
+      <MacSafari url={s.fromParty ? 'weekend.com' : url} title="Bingo · Weekend" loading={loading}>
         {!loading && page}
       </MacSafari>
     );
@@ -270,14 +251,134 @@ function GuestScreen({ s }: { s: State }) {
     case 'setup':
       return <BingoJoinPage device="app" host={s.hostName} name={s.guestName} onName={(v) => set({ guestName: v })} onJoin={guestJoins} focus seats={seats} />;
     default:
-      if (s.ended)
-        return (
-          <BackToHub onArrive={landHome} by={s.ended} me="guest" seats={seats} game="Bingo">
-            <BingoPhoneLobby {...lobbyProps} />
-          </BackToHub>
-        );
       return <BingoPhoneLobby {...lobbyProps} />;
   }
+}
+
+function ContinuedLobby({ s, who, desk, phase }: { s: State; who: Who; desk: boolean; phase: 'lobby' | 'starting' }) {
+  if (s.game === 'fighter') {
+    const lead = roomHost(s) ?? 'host';
+    const opponent = lead === 'host' ? 'guest' : 'host';
+    const leadPick = fighterPick(s, lead) ?? 'max';
+    const seats = partySeats(s);
+    if (who === lead) {
+      return (
+        <CCPhoneLobby
+          who={who}
+          desk={desk}
+          me={leadPick}
+          friend={fighterPick(s, opponent)}
+          phase={phase === 'starting' ? 'ready' : s.order.length > 1 ? 'picking' : 'waiting'}
+          seats={seats}
+          onExit={() => endGame(who)}
+          onSoloStart={s.order.length === 1 ? () => lockFighter(who) : undefined}
+        />
+      );
+    }
+    return (
+      <CCWebSelect
+        me={who}
+        desk={desk}
+        challenge={false}
+        host={leadPick}
+        pick={fighterPick(s, who)}
+        locked={phase === 'starting'}
+        round={s.round}
+        onPick={(id) => set(who === 'host' ? { hostFighter: id } : { guestFighter: id })}
+        onLock={() => lockFighter(who)}
+        seats={seats}
+        onExit={() => endGame(who)}
+      />
+    );
+  }
+
+  const seats = bingoSeats(s);
+  if (!s.order.includes(who)) return <BingoRejoin s={s} who={who} desk={desk} />;
+  const Lobby = desk ? BingoDesktopLobby : BingoPhoneLobby;
+  return (
+    <Lobby
+      me={who}
+      seats={seats}
+      started={phase === 'starting'}
+      onStart={() => startBingo(who)}
+      onExit={() => endGame(who)}
+      onLeave={() => leaveParty(who, s.gameCount, s.run)}
+      onReady={() => toggleReady(who)}
+      startHint
+      readyHint
+    />
+  );
+}
+
+function BingoRejoin({ s, who, desk }: { s: State; who: Who; desk: boolean }) {
+  const [name, setName] = useState(nameOf(s, who));
+  return (
+    <BingoJoinPage
+      device={desk ? 'desktop' : 'app'}
+      host={nameOf(s, roomHost(s) ?? 'host')}
+      name={name}
+      onName={setName}
+      onJoin={() => joinParty(who, who === 'host' ? { hostName: name.trim() } : { guestName: name.trim() })}
+      seats={bingoSeats(s)}
+      focus
+    />
+  );
+}
+
+function phoneLandscape(s: State, who: Who) {
+  return s.game === 'fighter' && (who === 'host' || s.members.includes(who)) && s.phase !== 'hub' && s.phase !== 'launching';
+}
+
+function DeviceGame({ s, who, desk }: { s: State; who: Who; desk: boolean }) {
+  const invite = who === 'host' ? <HostScreen s={s} /> : <GuestScreen s={s} />;
+  if (!s.members.includes(who)) return invite;
+
+  const phase = s.ended?.from ?? s.phase;
+  const inLobby = phase === 'lobby' || phase === 'starting';
+  const inviteLobby = isInviteRound(s) && inLobby;
+  const seats = partySeats(s);
+  let content: ReactNode = inviteLobby ? invite : null;
+  if (inLobby && !inviteLobby) content = <ContinuedLobby s={s} who={who} desk={desk} phase={phase} />;
+  if (phase === 'playing' || phase === 'results') {
+    content = (
+      <PartyRound
+        game={s.game}
+        phase={phase}
+        startedAt={s.phaseAt}
+        round={s.round}
+        me={who}
+        isHost={who === roomHost(s)}
+        desk={desk}
+        seats={seats}
+        fighters={{ host: s.hostFighter, guest: s.guestFighter }}
+        winner={s.order[(s.round - 1) % s.order.length]}
+        onReplay={() => replayRound(who)}
+        onLobby={() => returnToLobby(who, s.round)}
+        onExit={() => endGame(who)}
+      />
+    );
+  }
+
+  if (s.ended) {
+    const members = partySeats(s, s.members);
+    const screen = (
+      <BackToHub
+        by={s.ended.by}
+        me={who}
+        seats={members}
+        desk={desk}
+        landscape={!desk && phoneLandscape(s, who)}
+        arrived={s.phase !== 'returning'}
+        hub={<PartyHub me={who} seats={members} desk={desk} launch={s.launch} />}
+      >
+        {inviteLobby && desk ? <ContinuedLobby s={s} who={who} desk phase={phase} /> : content}
+      </BackToHub>
+    );
+    return desk ? <MacSafari url="weekend.com" title="Weekend">{screen}</MacSafari> : screen;
+  }
+
+  if (!desk || inviteLobby) return content;
+  return <MacSafari url={s.gameCount === 1 && !s.fromParty ? inviteUrl(s) : 'weekend.com'} title={`${GAME_NAMES[s.game]} · Weekend`}>{content}</MacSafari>;
 }
 
 // ── Stage ──────────────────────────────────────────────────────────────────
@@ -301,27 +402,23 @@ function useFit(ref: React.RefObject<HTMLElement>, w: number, h: number) {
 
 const LABEL_H = 34;
 
-function Device({ who, s, size, label, active }: { who: 'host' | 'guest'; s: State; size: { w: number; h: number }; label: ReactNode; active: boolean }) {
+function Device({ who, s, size, label, active }: { who: Who; s: State; size: { w: number; h: number }; label: ReactNode; active: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const scale = useFit(box, size.w, size.h + LABEL_H);
   const sc = scenario(s);
-  const hostLand = sc.game === 'fighter' && !s.home;
-  const guestIsLight = who === 'guest' && (s.step === 'inbox' || !reached(s, 'inbox') || s.step === 'store');
-  const hostLight = who === 'host' && s.step === 'compose';
-  const frame =
-    who === 'host' ? (
-      <IPhone label={`${HOST_NAME}’s phone`} landscape={hostLand} dark={!hostLight}>
-        <HostScreen s={s} />
-      </IPhone>
-    ) : sc.guestDevice === 'mac' ? (
-      <MacBook label="Sam’s Mac" app={reached(s, 'inbox') && s.step !== 'inbox' ? 'Safari' : 'Messages'}>
-        <GuestScreen s={s} />
-      </MacBook>
-    ) : (
-      <IPhone label="Sam’s iPhone" dark={!guestIsLight}>
-        <GuestScreen s={s} />
-      </IPhone>
-    );
+  const desk = who === 'guest' && sc.guestDevice === 'mac';
+  const onInvite = isInviteRound(s) && !s.ended && s.phase === 'lobby';
+  const light = onInvite && (who === 'host' ? s.step === 'compose' : s.step === 'inbox' || !reached(s, 'inbox') || s.step === 'store');
+  const screen = <DeviceGame s={s} who={who} desk={desk} />;
+  const frame = desk ? (
+    <MacBook label={`${guestName(s)}’s Mac`} app={s.members.includes(who) || (reached(s, 'inbox') && s.step !== 'inbox') ? 'Safari' : 'Messages'}>
+      {screen}
+    </MacBook>
+  ) : (
+    <IPhone label={`${nameOf(s, who)}’s ${who === 'host' ? 'phone' : 'iPhone'}`} landscape={phoneLandscape(s, who)} dark={!light}>
+      {screen}
+    </IPhone>
+  );
   return (
     <div className="stage-device-box" ref={box}>
       <div className="stage-device-fit" style={{ width: size.w * scale, height: size.h * scale + LABEL_H }}>
@@ -350,41 +447,79 @@ function useNarrow() {
   return narrow;
 }
 
-function Stage({ id }: { id: ScenarioId }) {
+function partyStatus(s: State) {
+  const game = GAME_NAMES[s.game];
+  const next = GAME_NAMES[s.game === 'bingo' ? 'fighter' : 'bingo'];
+  switch (s.phase) {
+    case 'starting':
+      return `${game} is starting for the whole party.`;
+    case 'playing':
+      return `Everyone is playing ${game} · Round ${s.round}.`;
+    case 'results': {
+      const host = roomHost(s);
+      return `${host ? nameOf(s, host) : 'The host'} can start round ${s.round + 1} or bring the party back to the ${game} lobby.`;
+    }
+    case 'returning':
+      return `${game} ended for everyone. The party is heading back to the hub.`;
+    case 'hub':
+      return `Choose ${next} from either hub to bring the whole party into the next game.`;
+    case 'launching':
+      return s.launch ? `Getting ${GAME_NAMES[s.launch.game]} ready for the party.` : '';
+    case 'lobby':
+      return s.game === 'bingo'
+        ? 'When everyone is ready, the player with the crown can start Bingo.'
+        : 'Choose a fighter and lock in to start the match on both devices.';
+  }
+}
+
+function Stage({ id, fromParty = false }: { id: ScenarioId; fromParty?: boolean }) {
   const s = useStore();
-  useLayoutEffect(() => {
-    if (s.scenario !== id) restart(id);
-  }, [id, s.scenario]);
+  const again = useCallback(() => {
+    resetProfiles();
+    restart(id, fromParty);
+  }, [id, fromParty]);
+  useLayoutEffect(again, [again]);
   const sc = SCENARIOS[id];
+  const title = fromParty ? 'Keep playing together' : sc.title;
   useEffect(() => {
-    document.title = `${sc.title} · Invite flow`;
-  }, [sc.title]);
+    document.title = `${title} · Invite flow`;
+  }, [title]);
+
+  const { run, phase, phaseAt } = s;
+  useEffect(() => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const delay = {
+      lobby: 0,
+      starting: 3100,
+      playing: DEMO_ROUND_MS,
+      results: 0,
+      returning: reduced ? REDUCED_RETURN_MS : RETURN_MS,
+      hub: 0,
+      launching: reduced ? 900 : 5200,
+    }[phase];
+    if (!delay) return;
+    const timer = window.setTimeout(() => advanceParty(run, phase, phaseAt), Math.max(0, phaseAt + delay - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [run, phase, phaseAt]);
 
   const idx = Math.max(0, stepIndex(s));
-  const cur = sc.steps[idx];
-  const narrow = useNarrow();
-  const [view, setView] = useState<'host' | 'guest'>('host');
-  // On a narrow screen, follow the action to whichever device it is on.
-  useEffect(() => setView(cur.device), [cur.device, s.run]);
-
+  const cur = sc.steps[idx] ?? sc.steps[0];
   const done = s.step === sc.steps[sc.steps.length - 1].step;
-  // Off-script moments from ✕ and Sit Out, explained in the rail.
-  const gameName = sc.game === 'fighter' ? 'Cerebral Combat' : 'Bingo';
-  const bothInGame = sc.game === 'fighter' ? reached(s, 'select') : s.order.includes('guest');
-  const detour = s.ended
-    ? `${s.ended === 'host' ? s.hostName : guestName(s)} pressed ✕ and exited for everyone: ${
-        bothInGame ? `${gameName} ended on both devices and the party went back to the hub together.` : `${gameName} ended and ${s.hostName} went back to the hub. ${guestName(s)} hadn’t joined yet.`
-      } Restart runs the flow again.`
-    : sc.game !== 'bingo'
-      ? null
-      : !s.order.includes('host')
-        ? `${s.hostName} sat out and is spectating. ${roomHost(s) === 'guest' ? `${guestName(s)} is the host now. ` : ''}Press Join on ${s.hostName}’s phone to come back.`
-        : s.guestLeft && !s.order.includes('guest')
-          ? `${guestName(s)} sat out and is spectating. Their seat shows Joining, so Start is blocked until they press Join.`
-          : null;
-  const hostLand = sc.game === 'fighter' && !s.home;
-  const guestSize = sc.guestDevice === 'mac' ? MAC_SIZE : phoneSize(false);
-  const again = useCallback(() => restart(id), [id]);
+  const nextPlayer = phase !== 'lobby' ? undefined : isInviteRound(s) && !done ? cur.device
+    : s.game === 'bingo'
+      ? s.order.find((who) => who !== roomHost(s) && !s.ready.includes(who)) ?? roomHost(s)
+      : s.order[1] ?? roomHost(s);
+  const narrow = useNarrow();
+  const [view, setView] = useState<Who>('host');
+  useEffect(() => {
+    if (nextPlayer) setView(nextPlayer);
+  }, [nextPlayer, run]);
+
+  const sittingOut = phase === 'lobby' && s.game === 'bingo' ? s.members.find((who) => !s.order.includes(who)) : undefined;
+  const showParty = fromParty || done || !!s.ended || s.gameCount > 1;
+  const hostSize = phoneSize(phoneLandscape(s, 'host'));
+  const guestSize = sc.guestDevice === 'mac' ? MAC_SIZE : phoneSize(phoneLandscape(s, 'guest'));
+  const deviceName = (who: Who) => `${nameOf(s, who)}’s ${who === 'host' ? 'phone' : sc.guestDevice === 'mac' ? 'Mac' : 'iPhone'}`;
 
   // Centre the two devices as one group on a shared top line: pad every box by
   // half the space the tallest device leaves free.
@@ -407,7 +542,7 @@ function Stage({ id }: { id: ScenarioId }) {
     return () => ro.disconnect();
   }, [narrow, id, s.run, sc.guestDevice]);
 
-  if (s.scenario !== id) return null;
+  if (s.scenario !== id || s.fromParty !== fromParty) return null;
 
   return (
     <div className={`stage ${narrow ? 'is-narrow' : ''}`}>
@@ -416,34 +551,35 @@ function Stage({ id }: { id: ScenarioId }) {
           ← All flows
         </a>
         <img className="stage-wk" src={asset('img/weekend-logo.svg')} alt="Weekend" />
-        <h1>{sc.title}</h1>
-        <p className="stage-blurb">{sc.blurb}</p>
-        <ol className="stage-steps">
+        <h1>{title}</h1>
+        <p className="stage-blurb">{fromParty ? 'Maya and Sam are already in Bingo. Try another round, then head back to the hub and launch Cerebral Combat.' : sc.blurb}</p>
+        {!fromParty && <ol className="stage-steps">
           {sc.steps.map((st, i) => (
             <li key={st.step} className={i < idx || (done && i === idx) ? 'is-done' : i === idx ? 'is-now' : ''} aria-current={i === idx ? 'step' : undefined}>
               <span className="stage-num">{i < idx || (done && i === idx) ? '✓' : i + 1}</span>
               <span>
                 {st.label}
-                {i === idx && !done && <small>On {st.device === 'host' ? `${HOST_NAME}’s phone` : sc.guestDevice === 'mac' ? 'Sam’s Mac' : 'Sam’s iPhone'}</small>}
+                {i === idx && !done && !s.ended && <small>On {deviceName(st.device)}</small>}
               </span>
             </li>
           ))}
-        </ol>
-        {detour && (
+        </ol>}
+        {showParty && <p className="stage-detour" role="status"><b>Keep playing together</b> {partyStatus(s)}</p>}
+        {sittingOut && (
           <p className="stage-detour" role="status">
-            <b>{s.ended ? 'Exit game' : 'Sit Out'}</b> {detour}
+            <b>Sit Out</b> {nameOf(s, sittingOut)} can press Join on their device to take their seat again.
           </p>
         )}
-        {sc.game === 'bingo' && !detour && reached(s, 'joined') && !done && (
+        {s.game === 'bingo' && !sittingOut && reached(s, 'joined') && !showParty && (
           <p className="stage-tip">Try Sit Out on either device: it goes back to the name step and the seat shows Joining.</p>
         )}
         <div className="stage-tools">
           <button type="button" className="stage-btn" onClick={again}>
             ↺ Restart
           </button>
-          {done && (
+          {done && !fromParty && (
             <span className="stage-done" role="status">
-              Flow complete
+              Invite complete
             </span>
           )}
         </div>
@@ -462,24 +598,24 @@ function Stage({ id }: { id: ScenarioId }) {
           <div className="stage-toggle" role="tablist" aria-label="Device">
             {(['host', 'guest'] as const).map((d) => (
               <button key={d} type="button" role="tab" aria-selected={view === d} onClick={() => setView(d)}>
-                {d === 'host' ? `${HOST_NAME}’s phone` : sc.guestDevice === 'mac' ? 'Sam’s Mac' : 'Sam’s iPhone'}
-                {cur.device === d && !done && <i className="stage-toggle-dot" aria-label="next step here" />}
+                {deviceName(d)}
+                {nextPlayer === d && <i className="stage-toggle-dot" aria-label="next step here" />}
               </button>
             ))}
           </div>
         )}
         <div className={`stage-devices is-${sc.guestDevice}`} ref={floor}>
           {(!narrow || view === 'host') && (
-            <section className="stage-col is-host" style={{ flexGrow: narrow ? 1 : phoneSize(hostLand).w }}>
+            <section className="stage-col is-host" style={{ flexGrow: narrow ? 1 : hostSize.w }}>
               <Device
                 key={`h${s.run}`}
                 who="host"
                 s={s}
-                size={phoneSize(hostLand)}
-                active={cur.device === 'host' && !done}
+                size={hostSize}
+                active={nextPlayer === 'host'}
                 label={
                   <>
-                    {HOST_NAME}’s phone <small>host</small>
+                    {deviceName('host')} <small>inviter</small>
                   </>
                 }
               />
@@ -492,10 +628,10 @@ function Stage({ id }: { id: ScenarioId }) {
                 who="guest"
                 s={s}
                 size={guestSize}
-                active={cur.device === 'guest' && !done}
+                active={nextPlayer === 'guest'}
                 label={
                   <>
-                    {sc.guestDevice === 'mac' ? 'Sam’s Mac' : 'Sam’s iPhone'} <small>invited friend</small>
+                    {deviceName('guest')} <small>invited friend</small>
                   </>
                 }
               />
@@ -524,8 +660,8 @@ const PRINCIPLES = [
     n: 2,
     title: 'Playing again is a no-brainer',
     line: 'Once a group is together, it stays together. The next game is one pick away, with no new invites.',
-    status: 'Next round, not in this prototype yet',
-    stories: [{ who: 'Party player', text: 'As a player in a party, I want to pick the next game for our whole group, so we keep playing together.' }],
+    status: 'Replay and switch games in all three flows',
+    stories: [{ who: 'Party player', text: 'As a player in a party, I want to start another round or pick the next game for our whole group.' }],
   },
 ];
 
@@ -548,7 +684,7 @@ function Principles({ compact }: { compact?: boolean }) {
                 </li>
               ))}
             </ul>
-            <p className={`principle-status ${p.n === 1 ? 'is-shown' : ''}`}>{p.status}</p>
+            <p className="principle-status is-shown">{p.status}</p>
           </div>
         </li>
       ))}
@@ -671,7 +807,7 @@ function Home({ anchor }: { anchor: string | null }) {
       </header>
       <h1>Share a link, play together</h1>
       <p className="home-lede">
-        A host invites a friend from the game lobby on their phone. The friend taps the link in Messages and lands in the same game, on whatever device they have.
+        Invite a friend from the game lobby. Once you’re together, play another round or choose a new game from the hub with the same party.
       </p>
       <section className="home-principles" aria-labelledby="principles-h">
         <h2 id="principles-h">Design principles</h2>
@@ -700,6 +836,11 @@ function Home({ anchor }: { anchor: string | null }) {
           );
         })}
       </div>
+      <a className="home-link home-continue" href="#keep-playing">
+        <b>Keep playing together</b>
+        <span>Start with both players in Bingo. Play another round, then launch Cerebral Combat from the hub.</span>
+        <em aria-hidden="true">→</em>
+      </a>
       <SectionHead id="components" gap>
         Components
       </SectionHead>
@@ -712,7 +853,7 @@ function Home({ anchor }: { anchor: string | null }) {
         Hub prototypes
       </SectionHead>
       <p className="home-section-lede">
-        Party presence on the Weekend hub, on desktop and phone. Launch Bingo to see the in-game top bar; ✕ exits for everyone and brings the party back to the hub.
+        Explore the desktop and phone hubs that the party returns to between games. Launch Bingo here to preview the original launch animation.
       </p>
       <div className="home-grid">
         {HUBS.map((h) => (

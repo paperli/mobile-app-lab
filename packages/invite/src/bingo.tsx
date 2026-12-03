@@ -375,6 +375,7 @@ export function TopBar({
   onLeave,
   desk,
   mode = 'lobby',
+  showBack = true,
   micOn = true,
   menuOpen = false,
   hotkey = !!desk,
@@ -392,6 +393,8 @@ export function TopBar({
   onLeave?: () => void;
   desk?: boolean;
   mode?: BarMode;
+  /** Only the current game host can return everyone to the lobby during a round. */
+  showBack?: boolean;
   /** Starting mic state. */
   micOn?: boolean;
   /** Start with the party menu open (state previews). */
@@ -426,11 +429,11 @@ export function TopBar({
     return () => window.clearTimeout(t);
   }, [note]);
   useEffect(() => {
-    if (!menu && !confirm) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && (setMenu(false), setConfirm(false));
+    if (!menu) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [menu, confirm]);
+  }, [menu]);
   // Close the menu on a press outside it. A preset-open menu (state previews) stays pinned.
   const moreRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -463,9 +466,11 @@ export function TopBar({
     mode === 'hub' ? (
       <img className="kit-wordmark" src={asset('img/weekend-logo.svg')} alt="Weekend" />
     ) : mode === 'game' ? (
-      <KitCircle label="Back" onPress={onBack ?? (() => setNote('Back to the lobby'))}>
-        <Svg d={Icon.back} size={compact ? 20 : 24} />
-      </KitCircle>
+      showBack && (
+        <KitCircle label="Back" onPress={onBack ?? (() => setNote('Back to the lobby'))}>
+          <Svg d={Icon.back} size={compact ? 20 : 24} />
+        </KitCircle>
+      )
     ) : (
       <KitCircle label="Exit the game" onPress={() => setConfirm(true)}>
         <Svg d={Icon.close} size={compact ? 20 : 24} />
@@ -622,33 +627,45 @@ export function TopBar({
         />
       )}
       {confirm && (
-        <div className="bg-confirm" onClick={() => setConfirm(false)}>
-          <div className="bg-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="bg-confirm-h" onClick={(e) => e.stopPropagation()}>
-            <h3 id="bg-confirm-h">Exit the game for everyone?</h3>
-            <p>This ends {game.name} on every device. The whole party heads back to the hub together.</p>
-            <div className="bg-confirm-actions">
-              <button
-                type="button"
-                className="bg-danger"
-                onClick={() => {
-                  setConfirm(false);
-                  if (onExit) onExit();
-                  else setNote(`${game.name} ended for everyone`);
-                }}
-              >
-                Exit anyway
-              </button>
-              <button type="button" className="bg-stay" autoFocus onClick={() => setConfirm(false)}>
-                Keep playing
-              </button>
-            </div>
-          </div>
-        </div>
+        <ExitGameDialog game={game.name} onCancel={() => setConfirm(false)} onConfirm={() => {
+          setConfirm(false);
+          if (onExit) onExit();
+          else setNote(`${game.name} ended for everyone`);
+        }} />
       )}
     </>
   );
 }
 
+export function ExitGameDialog({ game, destination = 'hub', onCancel, onConfirm }: {
+  game: string;
+  destination?: 'hub' | 'lobby';
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const lobby = destination === 'lobby';
+  const title = lobby ? 'End the game and return to the lobby?' : 'Exit the game for everyone?';
+  useEffect(() => {
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', cancel);
+    return () => window.removeEventListener('keydown', cancel);
+  }, [onCancel]);
+
+  return (
+    <div className="bg-confirm" onClick={onCancel}>
+      <div className="bg-confirm-card" role="alertdialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
+        <h3>{title}</h3>
+        <p>This ends {game} on every device. The whole party heads back to the {lobby ? 'game lobby' : 'hub'} together.</p>
+        <div className="bg-confirm-actions">
+          <button type="button" className="bg-danger" onClick={onConfirm}>{lobby ? 'End game and return' : 'Exit anyway'}</button>
+          <button type="button" className="bg-stay" autoFocus onClick={onCancel}>Keep playing</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const plural = (n: number) => (n === 1 ? '1 player' : `${n} players`);
 
@@ -1023,7 +1040,9 @@ export function BingoJoinPage({
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const joinTimer = useRef<number>();
   const valid = name.trim().length > 0;
+  useEffect(() => () => window.clearTimeout(joinTimer.current), []);
   useEffect(() => {
     if (!focus) return;
     const el = input.current;
@@ -1035,7 +1054,7 @@ export function BingoJoinPage({
     setTouched(true);
     if (!valid || busy) return;
     setBusy(true);
-    window.setTimeout(onJoin, device === 'phone' ? 500 : 700);
+    joinTimer.current = window.setTimeout(onJoin, device === 'phone' ? 500 : 700);
   };
   const id = `jp-name-${device}`;
   return (

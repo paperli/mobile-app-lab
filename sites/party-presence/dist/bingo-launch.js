@@ -9,6 +9,7 @@
   const readyButton = $('#mock-ready-bingo');
   const launchNote = $('#game-launch-note');
   const hub = $('#hub');
+  const defaultGame = { id:'bingo', name:'Bingo', tile:'assets/bingo/tile.webp' };
   const live = document.createElement('div');
   live.className = 'launch-sr-only';
   live.setAttribute('role','status');
@@ -36,6 +37,7 @@
   let phase = 'idle';
   let run = 0;
   let activeActor = null;
+  let activeGame = defaultGame;
   let origin = null;
   let animations = new Set();
   let previousHubHeight = null;
@@ -64,9 +66,9 @@
     backButton.disabled=value==='idle';
     backButton.textContent=['idle','lobby'].includes(value)?'Back to hub':'Cancel launch';
     readyButton.disabled=value!=='lobby';
-    launchNote.hidden=['idle','lobby'].includes(value);
-    const you=activeActor?.id===currentId;
-    launchNote.textContent=activeActor && value!=='idle'?`${you?'You':activeActor.name} ${value==='lobby'?'launched':you?'are launching':'is launching'} Bingo.`:'';
+    const announcing=activeActor && activeActor.id!==currentId && !['idle','lobby'].includes(value);
+    launchNote.hidden=!announcing;
+    launchNote.textContent=announcing?`${activeActor.name} is launching ${activeGame.name}.`:'';
   }
   function blockHub() {
     previousHubHeight=hub.style.height;
@@ -159,21 +161,24 @@
   }
   // Your own circle in the hub's bar: the first one on screen (the topbar's "me" circle,
   // or the party button in other layouts), so a launch of your own buds from you.
-  function selfSource() {
-    const picks=[...hub.querySelectorAll(`.kit-stack-dot.is-me, .kit-party-toggle, [data-edit="${CSS.escape(currentId)}"]`)];
-    return picks.find(el=>el.getClientRects().length) || picks[0] || null;
+  function playerSource(id) {
+    const portrait=`[data-edit="${CSS.escape(id)}"]`;
+    const picks=[...hub.querySelectorAll(id===currentId?`.kit-stack-dot.is-me, .kit-party-toggle, ${portrait}`:portrait)];
+    const fallbacks=[...hub.querySelectorAll('.kit-stack-more, .kit-party-toggle')];
+    return picks.find(el=>el.getClientRects().length) || fallbacks.find(el=>el.getClientRects().length) || picks[0] || null;
   }
   /** id: who launches. Omitted or your own id = you launched it from a game tile. */
-  async function launch(id=playerSelect.value) {
+  async function launch(id=playerSelect.value,{game=defaultGame,onReady}={}) {
     if(phase!=='idle')return;
     const self=id===currentId;
     const actor=players.find(p=>p.id===id);
     if(!actor || !window.PartyBingoLobby)return;
     activeActor={...actor};
+    activeGame=game;
     const token=++run;
     window.PartyPrototype?.dismissOverlays();
-    const source=self?selfSource():document.querySelector(`[data-edit="${CSS.escape(actor.id)}"]`);
-    if(!source){live.textContent='Open the hub to see the player launching Bingo.';return;}
+    const source=playerSource(actor.id);
+    if(!source){live.textContent=`Open the hub to see the player launching ${game.name}.`;return;}
     let sourceRect=source.getBoundingClientRect();
     // Bring the avatar into view only when the desktop hub itself is on screen;
     // launching from further down the page (the phone hub) must not jump to the top.
@@ -189,20 +194,24 @@
     origin.classList.add('is-launch-origin');
     blockHub();
     setPhase('travelling');
-    window.PartyPhoneLaunch?.start(actor,{self}); // the phone hub launches in step
+    overlay.dataset.game=game.id;
+    overlay.setAttribute('aria-label',`Starting ${game.name}`);
+    tile.src=game.tile;
+    tile.alt=`${game.name} game tile`;
+    if(!onReady)window.PartyPhoneLaunch?.start(actor,{self,game}); // standalone mock launches on both previews
     overlay.hidden=false;
     const frame=overlay.getBoundingClientRect();
     overlay.style.setProperty('--launch-tile-width',`${Math.min(360,frame.width*(frame.width<600?.72:.52),frame.height*.56)}px`);
     backdrop.style.opacity='0';
     glow.style.opacity='0';
     caption.style.opacity='0';
-    caption.innerHTML=`<span class="bingo-launch-caption-avatar"><img src="${window.PartyAvatarBank.imageURL(actor.character)}" style="${window.PartyAvatarBank.imageStyle(actor.character)}" alt="" width="36" height="36"></span><span><strong>${self?'You launched Bingo':`${escapeHTML(actor.name)} launched Bingo`}</strong><small>Getting the room ready</small></span>`;
+    caption.innerHTML=self?'':`<span class="bingo-launch-caption-avatar"><img src="${window.PartyAvatarBank.imageURL(actor.character)}" style="${window.PartyAvatarBank.imageStyle(actor.character)}" alt="" width="36" height="36"></span><strong>${escapeHTML(actor.name)} launched ${escapeHTML(game.name)}</strong>`;
     const dx=rect.left+rect.width/2-frame.left-frame.width/2;
     const dy=rect.top+rect.height/2-frame.top-frame.height/2;
     const startScale=Math.max(.08,Math.min(.4,rect.width/flight.getBoundingClientRect().height*.82));
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    live.textContent=self?'You’re starting Bingo.':`${actor.name} is starting Bingo.`;
-    backButton.focus({preventScroll:true});
+    live.textContent=self?`Starting ${game.name}.`:`${actor.name} is starting ${game.name}.`;
+    if(!onReady)backButton.focus({preventScroll:true});
     try {
       if(reduced){
         flight.style.transform='none';
@@ -273,6 +282,11 @@
         ]);
       }
       if(token!==run)return;
+      if(onReady){
+        // The presenter replaces both hub frames together with the shared lobby.
+        onReady();
+        return;
+      }
       setPhase('revealing');
       showLobby(actor);
       clearOrigin();
@@ -303,6 +317,7 @@
   backButton.addEventListener('click',()=>backToHub());
   readyButton.addEventListener('click',()=>window.PartyBingoLobby?.readyAll());
   document.addEventListener('keydown',event=>{
+    if(document.documentElement.dataset.managed)return;
     if(!hub.contains(event.target) && !event.target.closest('.mock-launch-controls'))return;
     if(event.key==='Escape' && phase!=='idle'){
       event.preventDefault();event.stopImmediatePropagation();backToHub();

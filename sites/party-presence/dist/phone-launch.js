@@ -9,6 +9,7 @@
   'use strict';
   const TRAVEL = 1450;
   const SHAKE = 1350;
+  const defaultGame = { id: 'bingo', name: 'Bingo', tile: 'assets/bingo/tile.webp' };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let run = 0;
@@ -16,6 +17,7 @@
   let shaken = false;
   let revealWanted = false;
   let anims = [];
+  let hubChildren = [];
 
   const animate = (node, frames, options) => {
     const a = node.animate(frames, { fill: 'forwards', ...options });
@@ -24,13 +26,13 @@
   };
 
   function sourceFor(phone, id, self) {
-    if (self) return phone.querySelector('.ph-bar .kit-party') || phone.querySelector('.ph-bar');
-    const dot = phone.querySelector(`.ph-bar .kit-stack-dot[data-edit="${CSS.escape(id)}"]`);
-    if (dot && dot.getClientRects().length && getComputedStyle(dot).display !== 'none') return dot;
+    const selector = self ? '.is-me' : `[data-edit="${CSS.escape(id)}"]`;
+    const dot = phone.querySelector(`.ph-bar .kit-stack-dot${selector}`);
+    if (dot?.getClientRects().length) return dot;
     return phone.querySelector('.ph-bar .kit-party') || phone.querySelector('.ph-bar');
   }
 
-  async function start(actor, { self = false } = {}) {
+  async function start(actor, { self = false, game = defaultGame, onReady } = {}) {
     const phone = document.getElementById('phone-hub');
     if (!phone || !phone.getClientRects().length || !actor) return;
     cancel();
@@ -40,10 +42,19 @@
     const bank = window.PartyAvatarBank;
     el = document.createElement('div');
     el.className = 'phl';
+    el.dataset.game = game.id;
     el.setAttribute('role', 'status');
+    if (self) el.setAttribute('aria-label', `Starting ${game.name}`);
+    const captionHTML = self
+      ? ''
+      : `<span class="phl-face"><img src="${bank.imageURL(actor.character)}" style="${bank.imageStyle(actor.character)}" alt=""></span><strong>${esc(actor.name)} launched ${esc(game.name)}</strong>`;
     el.innerHTML = `<div class="phl-backdrop"></div><div class="phl-glow"></div>
-      <div class="phl-flight"><div class="phl-ring"></div><img class="phl-tile" src="assets/bingo/tile.webp" alt="Bingo" width="800" height="450"></div>
-      <div class="phl-caption"><span class="phl-face"><img src="${bank.imageURL(actor.character)}" style="${bank.imageStyle(actor.character)}" alt=""></span><span><strong>${self ? 'You launched Bingo' : `${esc(actor.name)} launched Bingo`}</strong><small>Getting the room ready</small></span></div>`;
+      <div class="phl-flight"><div class="phl-ring"></div><img class="phl-tile" src="${game.tile}" alt="${esc(game.name)}" width="800" height="450"></div>
+      <div class="phl-caption">${captionHTML}</div>`;
+    if (onReady) {
+      hubChildren = [...phone.children].filter(child => !child.inert);
+      hubChildren.forEach(child => { child.inert = true; });
+    }
     phone.append(el);
 
     // Measure in the overlay's own CSS pixels: the phone may be zoomed to fit the window.
@@ -89,7 +100,7 @@
           animate(glow, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(.6)', offset: 0.3 }, { opacity: 1, transform: 'scale(1)' }], { duration: TRAVEL, easing: 'ease-out' })
         ]);
         if (token !== run) return;
-        animate(caption, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 240, easing: 'ease-out' });
+        animate(caption, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 240, easing: 'ease-out' }).catch(() => {});
         // Two shake-and-settle rounds; the backlight breathes with them.
         await Promise.all([
           animate(flight, [
@@ -106,6 +117,7 @@
       }
       if (token !== run) return;
       shaken = true;
+      onReady?.();
       if (revealWanted) doReveal(token);
     } catch {
       /* cancelled */
@@ -140,6 +152,8 @@
     run++;
     anims.forEach(a => { try { a.cancel(); } catch { /* gone */ } });
     anims = [];
+    hubChildren.forEach(child => { child.inert = false; });
+    hubChildren = [];
     el?.remove();
     el = null;
     shaken = false;

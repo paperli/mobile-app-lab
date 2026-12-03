@@ -3,11 +3,13 @@
 // black radial scrim, art that pops, heading and subtitle that rise) with a grid
 // of clay icons, then everyone lands on the Weekend hub together.
 // Mirrors the party-presence Site (sites/party-presence, bingo-desk.js).
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SeatDot } from "./bingo";
-import { asset, type BSeat, type Who } from "./store";
+import { characterOf, setProfile, useProfiles } from "./party-modals";
+import { asset, finishLaunch, launchGame, set, type BSeat, type State, type Who } from "./store";
 
-const RETURN_MS = 2600;
+export const RETURN_MS = 2600;
+export const REDUCED_RETURN_MS = 1600;
 const ICONS = ["home", "controller", "ball", "trophy"];
 const TILE_COLORS = ["#FFDA0A", "#FF7A8A", "#2EC4B6", "#A78BFA"];
 
@@ -22,64 +24,53 @@ export function BackToHub({
   by,
   me,
   seats,
-  game,
   desk,
   landscape,
   children,
-  onArrive,
+  arrived,
+  hub,
 }: {
   /** Who pressed ✕ and exited for everyone. */
   by: Who;
   /** Whose device this is. */
   me: Who;
   seats: BSeat[];
-  game: string;
   desk?: boolean;
   landscape?: boolean;
   /** The game screen, dimmed underneath while the return screen plays. */
   children?: ReactNode;
-  /** Called once everyone lands on the hub. */
-  onArrive?: () => void;
+  /** In an invite flow the return runs on the shared party clock. */
+  arrived?: boolean;
+  hub?: ReactNode;
 }) {
-  const [phase, setPhase] = useState<"in" | "out" | "hub">("in");
+  const [local, setLocal] = useState<"in" | "out" | "hub">(arrived ? "hub" : "in");
   useEffect(() => {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const t1 = window.setTimeout(
-      () => setPhase("out"),
-      reduce ? 1600 : RETURN_MS,
-    );
-    const t2 = window.setTimeout(
-      () => setPhase("hub"),
-      reduce ? 1720 : RETURN_MS + 420,
-    );
+    if (arrived === false) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const returnMs = reduced ? REDUCED_RETURN_MS : RETURN_MS;
+    const fadeMs = reduced ? 120 : 420;
+    const t1 = arrived === undefined ? window.setTimeout(() => setLocal("out"), returnMs) : undefined;
+    const t2 = window.setTimeout(() => setLocal("hub"), arrived ? fadeMs : returnMs + fadeMs);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, []);
-  // The swap to the hub happens at 'out', while the return screen is still dark.
-  useEffect(() => {
-    if (phase === "out") onArrive?.();
-  }, [phase, onArrive]);
+  }, [arrived]);
+  const phase = arrived === undefined ? local : arrived ? (local === "hub" ? "hub" : "out") : "in";
   const ender = seats.find((x) => x.who === by);
   const mine = by === me;
   return (
     <div className={`hr ${landscape && phase === "in" ? "is-land" : ""}`}>
       {/* The game stays underneath only while the message plays. */}
-      {phase === "in" && children}
+      {phase === "in" && (
+        <div className="hr-under" ref={(element) => { if (element) element.inert = true; }}>
+          {children}
+        </div>
+      )}
       {/* The hub loads hidden behind the message, then takes over before the message fades,
           so the game never flashes back between the two. */}
       <div className={`hr-under ${phase === "in" ? "is-pre" : ""}`}>
-        <HubHome
-          by={by}
-          me={me}
-          seats={seats}
-          game={game}
-          desk={desk}
-          landscape={landscape}
-        />
+        {hub ?? <HubHome me={me} seats={seats} desk={desk} />}
       </div>
       {phase !== "hub" && (
         <div
@@ -135,12 +126,9 @@ function HubHome({
   seats,
   desk,
 }: {
-  by: Who;
   me: Who;
   seats: BSeat[];
-  game: string;
   desk?: boolean;
-  landscape?: boolean;
 }) {
   const mine = seats.find((x) => x.who === me);
   const party = [
@@ -153,6 +141,64 @@ function HubHome({
   return (
     <div className={`hr-hub ${desk ? "is-desk" : ""}`}>
       <iframe className="hr-frame" src={src} title="Weekend hub" />
+    </div>
+  );
+}
+
+const hubOrigin = new URL(HUB_URL, location.href).origin;
+const defaultCharacter = { host: "ays-04", guest: "ays-05" };
+
+/** Each device gets its own hub view. The stage owns the party and the game it launches. */
+export function PartyHub({ me, seats, desk, launch }: {
+  me: Who;
+  seats: BSeat[];
+  desk: boolean;
+  launch: State["launch"];
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const profiles = useProfiles();
+  const ordered = [...seats.filter((seat) => seat.who === me), ...seats.filter((seat) => seat.who !== me)];
+  const partyData = JSON.stringify(ordered.map(({ who, name }) => ({
+    name,
+    character: profiles[who]?.character ?? defaultCharacter[who],
+  })));
+  const initialParty = useRef(partyData);
+  const src = `${HUB_URL}?embed=${desk ? "desk" : "phone"}&layout=topbar&managed=1&party=${encodeURIComponent(initialParty.current)}`;
+  const actorIndex = launch ? ordered.findIndex((seat) => seat.who === launch.by) : -1;
+
+  const syncParty = () => {
+    const target = frame.current?.contentWindow;
+    target?.postMessage({ type: "weekend:sync-party", party: JSON.parse(partyData) }, hubOrigin);
+    if (launch && actorIndex >= 0) {
+      target?.postMessage({ type: "weekend:play-launch", game: launch.game, actorIndex }, hubOrigin);
+    }
+  };
+
+  useEffect(syncParty, [partyData, launch, actorIndex]);
+
+  useLayoutEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== hubOrigin || event.source !== frame.current?.contentWindow) return;
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+      if (data.game === "bingo" || data.game === "fighter") {
+        if (data.type === "weekend:hub-launch") launchGame(data.game, me);
+        if (data.type === "weekend:launch-finished") finishLaunch(data.game);
+      }
+      if (data.type === "weekend:hub-profile" && typeof data.name === "string" && typeof data.character === "string") {
+        const name = data.name.trim().slice(0, 24);
+        if (!name || !characterOf(data.character)) return;
+        setProfile(me, { name, character: data.character });
+        set(me === "host" ? { hostName: name } : { guestName: name });
+      }
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [me]);
+
+  return (
+    <div className={`hr-hub ${desk ? "is-desk" : ""}`}>
+      <iframe className="hr-frame" ref={frame} src={src} onLoad={syncParty} title="Weekend hub" />
     </div>
   );
 }

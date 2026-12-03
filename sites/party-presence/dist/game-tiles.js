@@ -18,6 +18,7 @@
     'weekend-pool':{title:'Weekend Pool',description:'Rack up and run the table with friends or the house bot.',minPlayers:1,maxPlayers:2,hand:true},
     'the-price-is-right':{title:'The Price Is Right',description:'Bid on prizes, play pricing games, and spin the Big Wheel.',minPlayers:1,maxPlayers:4,voice:true,hand:true},
     bingo:{title:'Bingo',description:'Daub your card. Race the room. Yell Bingo.',minPlayers:1,maxPlayers:10,hand:true},
+    fighter:{title:'Cerebral Combat',description:'Pick a fighter and challenge a friend.',minPlayers:2,maxPlayers:2,hand:true},
     cocomelon:{title:'CoComelon',description:'Sing, play, and learn with CoComelon.',minPlayers:1,maxPlayers:1,voice:true}
   };
   const aliases = {'emoji-multiplatform':'guess-the-emoji','let-build-ball-pool':'weekend-pool',bff:'bffs'};

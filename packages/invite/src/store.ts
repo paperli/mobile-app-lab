@@ -4,6 +4,9 @@
 import { useSyncExternalStore } from 'react';
 
 export type ScenarioId = 'fighter' | 'bingo-phone' | 'bingo-desktop';
+export type GameId = 'fighter' | 'bingo';
+export const GAME_NAMES: Record<GameId, string> = { fighter: 'Cerebral Combat', bingo: 'Bingo' };
+type GamePhase = 'lobby' | 'starting' | 'playing' | 'results';
 
 export type Step =
   // host (always the phone on the left)
@@ -24,7 +27,7 @@ export type Step =
 
 export interface Scenario {
   id: ScenarioId;
-  game: 'fighter' | 'bingo';
+  game: GameId;
   title: string;
   /** One-line description on the picker. */
   blurb: string;
@@ -91,16 +94,24 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
   },
 };
 
-export const isScenarioId = (v: unknown): v is ScenarioId => typeof v === 'string' && v in SCENARIOS;
+export const isScenarioId = (v: unknown): v is ScenarioId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(SCENARIOS, v);
 
 export interface State {
   scenario: ScenarioId;
   step: Step;
+  fromParty: boolean;
+  /** The invite script stays on its original route as the party moves between games. */
+  game: GameId;
+  gameCount: number;
+  round: number;
+  phase: GamePhase | 'returning' | 'hub' | 'launching';
+  phaseAt: number;
+  members: Who[];
+  launch: { game: GameId; by: Who } | null;
   guestName: string;
   /** Fighter ids; the host's pick is preset so the friend sees an opponent. */
   hostFighter: string;
   guestFighter: string | null;
-  guestReady: boolean;
   /** Bingo: joined players in join order. The first one is the room host (crown + Start). */
   order: Who[];
   hostName: string;
@@ -108,36 +119,40 @@ export interface State {
   guestLeft: boolean;
   /** bingo-phone: Sam took the full-app route from the App Clip card. */
   fullApp: boolean;
-  /** Bingo: players who closed the game with ✕ (out of the party, seat freed). */
-  /** Who pressed ✕ → Exit for everyone. The game is over on every device; both head back to the hub. */
-  ended: Who | null;
-  /** Everyone has landed on the hub after an exit (the Weekend app is portrait, so a landscape game's phone turns back). */
-  home: boolean;
+  ended: { by: Who; from: GamePhase } | null;
   /** Bingo: non-host players who tapped I'm Ready. The host never needs to. */
   ready: Who[];
   /** Bumps on restart so screens can reset local state via `key`. */
   run: number;
 }
 
-const initial = (scenario: ScenarioId, run = 0): State => ({
+const initial = (scenario: ScenarioId, run = 0, fromParty = false): State => ({
   scenario,
-  step: 'lobby',
+  step: fromParty ? 'joined' : 'lobby',
+  fromParty,
+  game: SCENARIOS[scenario].game,
+  gameCount: 1,
+  round: 1,
+  phase: 'lobby',
+  phaseAt: Date.now(),
+  members: fromParty ? ['host', 'guest'] : ['host'],
+  launch: null,
   guestName: '',
   hostFighter: 'max',
   guestFighter: null,
-  guestReady: false,
-  order: ['host'],
+  order: fromParty ? ['host', 'guest'] : ['host'],
   hostName: HOST_NAME,
   guestLeft: false,
   fullApp: false,
   ended: null,
-  home: false,
   ready: [],
   run,
 });
 
 let state: State = initial('fighter');
 const listeners = new Set<() => void>();
+
+export const isInviteRound = (s: State) => s.gameCount === 1 && s.round === 1;
 
 export function getState() {
   return state;
@@ -147,10 +162,11 @@ export function set(patch: Partial<State>) {
   listeners.forEach((l) => l());
 }
 export function go(step: Step, patch: Partial<State> = {}) {
+  if (state.phase !== 'lobby' || !isInviteRound(state)) return;
   set({ ...patch, step });
 }
-export function restart(scenario: ScenarioId = state.scenario) {
-  state = initial(scenario, state.run + 1);
+export function restart(scenario: ScenarioId = state.scenario, fromParty = state.fromParty) {
+  state = initial(scenario, state.run + 1, fromParty);
   listeners.forEach((l) => l());
 }
 export function useStore(): State {
@@ -176,6 +192,7 @@ export const reached = (s: State, step: Step) => {
 };
 
 export const guestName = (s: State) => s.guestName.trim() || DEFAULT_GUEST_NAME;
+export const nameOf = (s: State, who: Who) => who === 'host' ? s.hostName : guestName(s);
 
 /** The link that goes out in the message. */
 export const inviteUrl = (s: State) => `weekend.com/join/${scenario(s).game === 'fighter' ? 'cc' : 'bingo'}-${ROOM_CODE.toLowerCase()}`;
@@ -209,6 +226,7 @@ export interface BSeat {
 
 export function guestConn(s: State): SeatState | null {
   if (s.order.includes('guest')) return 'joined';
+  if (!isInviteRound(s)) return s.members.includes('guest') ? 'joining' : null;
   if (s.scenario === 'bingo-desktop' && s.step === 'join') return 'joining';
   if (s.scenario === 'bingo-phone' && s.step === 'setup') return 'joining';
   // Sending the invite doesn't hold a seat: it stays Open until the friend is actually joining.
@@ -216,12 +234,15 @@ export function guestConn(s: State): SeatState | null {
 }
 
 export function bingoSeats(s: State): BSeat[] {
-  const nameOf = (w: Who) => (w === 'host' ? s.hostName : guestName(s));
-  const seats: BSeat[] = s.order.map((w, i) => ({ who: w, name: nameOf(w), state: 'joined', crown: i === 0, ready: i > 0 && s.ready.includes(w) }));
-  if (!s.order.includes('host')) seats.push({ who: 'host', name: nameOf('host'), state: 'joining' });
+  const seats = partySeats(s);
+  if (!s.order.includes('host')) seats.push({ who: 'host', name: nameOf(s, 'host'), state: 'joining' });
   const g = guestConn(s);
-  if (g && g !== 'joined') seats.push({ who: 'guest', name: nameOf('guest'), state: g });
+  if (g && g !== 'joined') seats.push({ who: 'guest', name: nameOf(s, 'guest'), state: g });
   return seats;
+}
+
+export function partySeats(s: State, order = s.order): BSeat[] {
+  return order.map((who, i) => ({ who, name: nameOf(s, who), state: 'joined', crown: i === 0, ready: i > 0 && s.ready.includes(who) }));
 }
 
 export const roomHost = (s: State): Who | null => s.order[0] ?? null;
@@ -231,9 +252,10 @@ export const notReady = (seats: BSeat[]) => seats.filter((x) => x.state === 'joi
 /** I'm Ready is a toggle. Sam's tap moves the script on; un-readying moves it back. */
 export function toggleReady(who: Who) {
   const st = getState();
+  if (st.phase !== 'lobby' || st.game !== 'bingo' || !st.order.includes(who) || who === roomHost(st)) return;
   const on = !st.ready.includes(who);
   const ready = on ? [...st.ready, who] : st.ready.filter((w) => w !== who);
-  const step = who === 'guest' && (st.step === 'joined' || st.step === 'ready') ? (on ? 'ready' : 'joined') : st.step;
+  const step = isInviteRound(st) && who === 'guest' && (st.step === 'joined' || st.step === 'ready') ? (on ? 'ready' : 'joined') : st.step;
   set({ ready, step });
 }
 
@@ -241,21 +263,88 @@ export const joiningCount = (s: State) => bingoSeats(s).filter((x) => x.state ==
 
 export function joinParty(who: Who, patch: Partial<State> = {}) {
   const st = getState();
+  if (st.phase !== 'lobby') return;
   const order = st.order.includes(who) ? st.order : [...st.order, who];
+  const members = st.members.includes(who) ? st.members : [...st.members, who];
   // Sam's Join moves the script on; Maya rejoining is a detour and doesn't.
-  const step = who === 'guest' ? 'joined' : st.step;
-  set({ ...patch, order, step });
+  const step = isInviteRound(st) && who === 'guest' ? 'joined' : st.step;
+  set({ step, ...patch, order, members });
 }
 
-/** ✕ → Exit for everyone: the game ends on every device and the party heads back to the hub together. */
-export function endGame(by: Who) {
-  set({ ended: by });
-}
-
-export function leaveParty(who: Who) {
+export function leaveParty(who: Who, gameCount: number, run: number) {
   const st = getState();
+  if (st.phase !== 'lobby' || st.game !== 'bingo' || st.gameCount !== gameCount || st.run !== run) return;
   const order = st.order.filter((w) => w !== who);
   const ready = st.ready.filter((w) => w !== who);
-  if (who === 'host') set({ order, ready });
+  if (who === 'host' || !isInviteRound(st)) set({ order, ready });
   else set({ order, ready, guestLeft: true, step: st.scenario === 'bingo-phone' ? 'setup' : 'join' });
+}
+
+export function startBingo(by: Who) {
+  if (state.phase !== 'lobby' || state.game !== 'bingo' || by !== roomHost(state)) return;
+  const seats = bingoSeats(state);
+  if (seats.some((seat) => seat.state === 'joining') || notReady(seats)) return;
+  set({ phase: 'starting', phaseAt: Date.now(), step: isInviteRound(state) ? 'started' : state.step });
+}
+
+export function lockFighter(by: Who) {
+  if (state.phase !== 'lobby' || state.game !== 'fighter' || !state.order.includes(by)) return;
+  const solo = state.order.length === 1;
+  if (!solo && (by === roomHost(state) || !fighterPick(state, by))) return;
+  set({
+    phase: 'starting',
+    phaseAt: Date.now(),
+    step: isInviteRound(state) ? 'joined' : state.step,
+    ...(solo ? { guestFighter: 'james' } : {}),
+  });
+}
+
+export const fighterPick = (s: State, who: Who) => who === 'host' ? s.hostFighter : s.guestFighter;
+
+export function endGame(by: Who) {
+  const { phase, members } = state;
+  if (!members.includes(by) || phase === 'returning' || phase === 'hub' || phase === 'launching') return;
+  set({ phase: 'returning', phaseAt: Date.now(), ended: { by, from: phase } });
+}
+
+export function launchGame(game: GameId, by: Who) {
+  if (state.phase !== 'hub' || !state.members.includes(by)) return;
+  set({ phase: 'launching', phaseAt: Date.now(), launch: { game, by } });
+}
+
+export function finishLaunch(game: GameId) {
+  const { launch, members } = state;
+  if (state.phase !== 'launching' || launch?.game !== game) return;
+  set({
+    game,
+    gameCount: state.gameCount + 1,
+    order: [launch.by, ...members.filter((who) => who !== launch.by)],
+    ready: [],
+    round: 1,
+    hostFighter: 'max',
+    guestFighter: launch.by === 'guest' ? 'james' : null,
+    phase: 'lobby',
+    phaseAt: Date.now(),
+    ended: null,
+    launch: null,
+  });
+}
+
+export function replayRound(by: Who) {
+  if (state.phase !== 'results' || by !== roomHost(state)) return;
+  set({ round: state.round + 1, phase: 'playing', phaseAt: Date.now() });
+}
+
+export function returnToLobby(by: Who, round: number) {
+  if (state.round !== round || (state.phase !== 'playing' && state.phase !== 'results') || by !== roomHost(state)) return;
+  set({ round: state.round + 1, phase: 'lobby', phaseAt: Date.now(), ready: [] });
+}
+
+/** Every preview observes one clock, including when switching device views on a narrow screen. */
+export function advanceParty(run: number, phase: State['phase'], phaseAt: number) {
+  if (state.run !== run || state.phase !== phase || state.phaseAt !== phaseAt) return;
+  if (phase === 'returning') set({ phase: 'hub', phaseAt: Date.now() });
+  if (phase === 'starting') set({ phase: 'playing', phaseAt: Date.now() });
+  if (phase === 'playing') set({ phase: 'results', phaseAt: Date.now() });
+  if (phase === 'launching' && state.launch) finishLaunch(state.launch.game);
 }

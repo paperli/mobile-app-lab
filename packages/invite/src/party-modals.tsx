@@ -21,6 +21,10 @@ export function setProfile(who: Who, patch: Profile) {
   profiles = { ...profiles, [who]: { ...profiles[who], ...patch } };
   listeners.forEach((l) => l());
 }
+export function resetProfiles() {
+  profiles = {};
+  listeners.forEach((listener) => listener());
+}
 export function useProfile(who: Who): Profile {
   return useSyncExternalStore(
     (l) => (listeners.add(l), () => listeners.delete(l)),

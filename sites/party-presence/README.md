@@ -29,6 +29,8 @@ Escape, the ✕, or a press outside closes either one. Messages, Mail and the pe
 
 `?embed=desk` shows only the desktop hub and `?embed=phone` only the phone hub, filling the window with none of the exploration chrome (`embed.css`). `?party=Maya,Sam` seats that party, and the first name is you. The invite-link prototype uses this when a game ends and everyone lands back on the hub.
 
+The invite stage embeds the hub with `managed=1`. Bingo and Cerebral Combat appear together in that view. A player's selection launches the game from their portrait on every device, then the invite stage opens the shared lobby. The standalone hubs keep their local Bingo launch demo.
+
 ## Two endpoints
 
 The desktop hub and the phone hub have their own addresses:

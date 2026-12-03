@@ -13,6 +13,9 @@
 .bingo-launch-source img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
 /* Arcade TV BacklitPanel: diffuse halo + close rim, recolored to Bingo blue. */
 .bingo-tile-backlit{--backlit-light:74 150 255;--backlit-main:0 85 221;--backlit-deep:0 63 163;position:relative;border-radius:14px;transform-origin:center;will-change:transform}
+#bingo-launch-overlay[data-game="fighter"] .bingo-tile-backlit{--backlit-light:255 178 76;--backlit-main:219 61 28;--backlit-deep:123 20 38}
+#bingo-launch-overlay[data-game="fighter"] .bingo-launch-split path{fill:#d63b24;stroke:#ffbd7b88}
+#bingo-launch-overlay[data-game="fighter"] .bingo-launch-source{border-color:#ffb870;box-shadow:0 0 20px #d63b2488}
 .bingo-launch-glow{position:absolute;inset:0;border-radius:inherit;opacity:0;pointer-events:none;transform-origin:center}
 .bingo-launch-ring-back{position:absolute;inset:-24px;border-radius:14px;background:linear-gradient(135deg,rgb(var(--backlit-light)) 0%,rgb(var(--backlit-main)) 50%,rgb(var(--backlit-deep)) 100%);opacity:.5;filter:blur(64px);transform-origin:center;will-change:transform}
 .bingo-launch-ring-front{position:absolute;inset:0;border:4px solid rgb(var(--backlit-light));border-radius:14px;opacity:.75;filter:blur(6px)}
@@ -48,5 +51,4 @@
 .bingo-launch-caption-avatar{display:block;width:39px;height:39px;border:2px solid #ffffff44;border-radius:50%;overflow:hidden;flex-shrink:0}
 .bingo-launch-caption-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .bingo-launch-caption strong{display:block;font-size:18px;font-weight:500}
-.bingo-launch-caption small{display:block;margin-top:5px;font-size:14px;color:#b6c6e5}
-@media(max-width:760px){.bingo-launch-caption{top:calc(50% + var(--launch-tile-half-height) + 26px);gap:10px}.bingo-launch-caption strong{font-size:15px}.bingo-launch-caption small{font-size:12px}.bingo-launch-caption-avatar{width:34px;height:34px}}
+@media(max-width:760px){.bingo-launch-caption{top:calc(50% + var(--launch-tile-half-height) + 26px);gap:10px}.bingo-launch-caption strong{font-size:15px}.bingo-launch-caption-avatar{width:34px;height:34px}}

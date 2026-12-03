@@ -46,12 +46,8 @@ jobs:
       - run: npm ci
       # Shared package compiles to dist and must be built before the TV app.
       # build:pages chains shared -> tv demo -> onboarding -> preroll -> funnel -> invite;
-      # the later builds write into the TV demo's output, so the order matters.
+      # the invite build also copies the party-presence hub into the TV demo's output.
       - run: npm run build:pages
-      - name: Include party presence prototype
-        run: |
-          mkdir -p packages/tv/dist-demo/party-presence
-          cp -R sites/party-presence/dist/. packages/tv/dist-demo/party-presence/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: packages/tv/dist-demo

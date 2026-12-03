@@ -64,6 +64,7 @@
   /* Shortcut: L launches Bingo (Relaunch once in the lobby). Ignored while
      typing, with a modifier held, or while a dialog is open. */
   document.addEventListener('keydown', e => {
+    if (document.documentElement.dataset.managed) return;
     if (e.key.toLowerCase() !== 'l' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
     if (document.querySelector('dialog[open], .bk-confirm')) return;
