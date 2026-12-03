@@ -61,7 +61,8 @@ const MessagesGlyph = () => (
   </svg>
 );
 
-export function ShareSheet({ link, onMessages, onClose }: { link: LinkPreview; onMessages: () => void; onClose: () => void }) {
+/** hint: pulse the first person as the flow's next tap (off when the sheet is opened outside the flow). */
+export function ShareSheet({ link, onMessages, onClose, hint = true }: { link: LinkPreview; onMessages: () => void; onClose: () => void; hint?: boolean }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setOpen(true));
@@ -83,7 +84,7 @@ export function ShareSheet({ link, onMessages, onClose }: { link: LinkPreview; o
         </div>
         <div className="share-people" aria-label="Suggested people">
           {PEOPLE.map((p, i) => (
-            <button key={p.name} type="button" className={i === 0 ? 'tap-hint is-round' : ''} onClick={i === 0 ? onMessages : undefined} tabIndex={i === 0 ? 0 : -1}>
+            <button key={p.name} type="button" className={i === 0 && hint ? 'tap-hint is-round' : ''} onClick={i === 0 ? onMessages : undefined} tabIndex={i === 0 ? 0 : -1}>
               <span className="share-avatar" style={{ background: p.color }}>
                 {p.name[0]}
                 <i>

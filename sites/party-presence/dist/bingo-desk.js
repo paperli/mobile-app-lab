@@ -6,7 +6,7 @@
    Both wear the Weekend top bar in its game state: ✕ and the Bingo logo on the
    left, then mic, party and (desktop) Invite from window.PartyTopBar.
 
-   ✕ ends the game for everyone: "Exit the game?" → confirm → a dark "back to
+   ✕ ends the game for everyone: "Exit the game for everyone?" → Exit anyway → a dark "back to
    the hub" screen with a clay icon grid on every device → everyone lands on the
    hub together. Keeps the PartyBingoLobby API the launch demo already calls
    (show / hide / focus / readyAll). */
@@ -210,10 +210,10 @@
     const el = document.createElement('div');
     el.className = 'bk-confirm';
     el.innerHTML = `<div class="bk-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="bk-confirm-h" aria-describedby="bk-confirm-p">
-      <h3 id="bk-confirm-h">Exit the game?</h3>
-      <p id="bk-confirm-p">This ends Bingo for everyone. The whole party heads back to the hub together.</p>
+      <h3 id="bk-confirm-h">Exit the game for everyone?</h3>
+      <p id="bk-confirm-p">This ends Bingo on every device. The whole party heads back to the hub together.</p>
       <div class="bk-confirm-actions">
-        <button class="bk-danger" data-bk-confirm="exit">Exit for everyone</button>
+        <button class="bk-danger" data-bk-confirm="exit">Exit anyway</button>
         <button class="bk-stay" data-bk-confirm="stay">Keep playing</button>
       </div>
     </div>`;

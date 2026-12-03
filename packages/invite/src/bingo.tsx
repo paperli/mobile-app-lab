@@ -8,7 +8,8 @@
 // spinner and blocks Start, and every joined device has Sit Out, which
 // goes back to the name step with the name kept.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { DEFAULT_GUEST_NAME, ROOM_CODE, asset, notReady, type BSeat, type Who } from './store';
+import { DEFAULT_GUEST_NAME, ROOM_CODE, asset, notReady, set as setStore, type BSeat, type Who } from './store';
+import { EditProfile, InviteToParty, LeaveParty, PlayerProfile, Portrait, setProfile, useProfile, useProfiles, type ModalPlayer, type PartySheet } from './party-modals';
 
 export const SEAT_COLORS = ['#7B6CFF', '#FF9F1C', '#1B9E5C', '#4C6EF5', '#9B5DE5', '#E8B44A', '#E86AA6', '#57C6D4', '#94C748', '#C84BD6'];
 export const MAX_SEATS = 10;
@@ -59,10 +60,13 @@ export function BingoCard({ seed = 7, size = 'phone' }: { seed?: number; size?: 
   );
 }
 
+/** A player's circle: the avatar they picked in Edit Profile, else their initial on their colour. */
 export function SeatDot({ name, who, size = 40, color }: { name: string; who: Who; size?: number; color?: string }) {
+  const mine = useProfile(who);
+  if (mine.character) return <Portrait character={mine.character} size={size} />;
   return (
     <span className="bg-dot" style={{ background: color ?? colorOf(who), width: size, height: size, fontSize: size * 0.48 } as CSSProperties}>
-      {name[0]}
+      {(mine.name ?? name)[0]}
     </span>
   );
 }
@@ -354,7 +358,7 @@ export type BarMode = 'lobby' | 'game' | 'hub';
 /**
  * The shared top bar (arcade-mobile-controller TopBar, 56px, circle buttons),
  * the same on phone and desktop:
- * left: ✕ in a game lobby (asks “Exit the game?”: it ends the game for
+ * left: ✕ in a game lobby (asks “Exit the game for everyone?”: it ends the game for
  * everyone and the party heads back to the hub), ‹ during gameplay, the
  * Weekend logo on the hub. Right: the mic toggle, then the party's circles,
  * which open a menu listing every player plus Invite to Party, Edit Profile,
@@ -410,6 +414,12 @@ export function TopBar({
   const [mic, setMic] = useState(micOn);
   const [confirm, setConfirm] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // The party bar's modals (party-modals.tsx), inside this device.
+  const [sheet, setSheet] = useState<PartySheet>(null);
+  const edited = useProfiles();
+  // Names and avatars follow Edit Profile.
+  seats = seats.map((x) => (edited[x.who]?.name ? { ...x, name: edited[x.who]!.name! } : x));
+  const asModal = (x: BSeat): ModalPlayer => ({ who: x.who, name: x.name, color: x.color ?? colorOf(x.who), character: edited[x.who]?.character });
   useEffect(() => {
     if (!note) return;
     const t = window.setTimeout(() => setNote(null), 2200);
@@ -442,7 +452,7 @@ export function TopBar({
   }, [hotkey]);
   const joined = seats.filter((x) => x.state === 'joined');
   // Only the host's phone has the share flow in this prototype; elsewhere Invite copies the link.
-  const invite = onInvite ?? (() => setNote('Invite link copied'));
+  const invite = onInvite ?? (() => setSheet({ kind: 'invite' }));
   const pick = (fn: () => void) => () => {
     setMenu(false);
     fn();
@@ -493,7 +503,7 @@ export function TopBar({
                   desk
                   menu={menu}
                   onMenu={() => setMenu((m) => !m)}
-                  onProfile={(x) => setNote(`Opening ${x.name}’s profile…`)}
+                  onProfile={(x) => setSheet({ kind: 'profile', who: x.who })}
                 />
               </div>
             ) : (
@@ -515,12 +525,14 @@ export function TopBar({
                   <ul className="kit-menu-players">
                     {seats.map((x) => (
                       <li key={x.who} className={x.state !== 'joined' ? 'is-pending' : ''}>
-                        <SeatDot name={x.name} who={x.who} size={32} color={x.color} />
-                        <b>
-                          {x.name}
-                          {x.who === me && <i> (you)</i>}
-                        </b>
-                        <small className={x.ready ? 'is-ready' : ''}>{statusOf(x)}</small>
+                        <button type="button" role="menuitem" aria-label={`${x.name}${x.who === me ? ' (you)' : ''}, ${statusOf(x)}: view profile`} onClick={pick(() => setSheet({ kind: 'profile', who: x.who }))}>
+                          <SeatDot name={x.name} who={x.who} size={32} color={x.color} />
+                          <b>
+                            {x.name}
+                            {x.who === me && <i> (you)</i>}
+                          </b>
+                          <small className={x.ready ? 'is-ready' : ''}>{statusOf(x)}</small>
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -528,7 +540,7 @@ export function TopBar({
                   <button type="button" role="menuitem" autoFocus={!menuOpen} onClick={pick(invite)}>
                     <Svg d={Icon.invite} size={20} /> Invite to Party
                   </button>
-                  <button type="button" role="menuitem" onClick={pick(() => setNote('Opening your profile…'))}>
+                  <button type="button" role="menuitem" onClick={pick(() => setSheet({ kind: 'edit' }))}>
                     <Svg d={Icon.profile} size={20} /> Edit Profile
                   </button>
                   <button type="button" role="menuitem" onClick={pick(() => setNote('Opening Weekend Support…'))}>
@@ -541,7 +553,7 @@ export function TopBar({
                     </button>
                   )}
                   <hr />
-                  <button type="button" role="menuitem" className="is-danger" onClick={pick(onLeave ?? (() => setNote('You left the party')))}>
+                  <button type="button" role="menuitem" className="is-danger" onClick={pick(() => setSheet({ kind: 'leave' }))}>
                     <Svg d={Icon.leave} size={20} /> Leave Party
                   </button>
                 </div>
@@ -555,11 +567,57 @@ export function TopBar({
           {note}
         </div>
       )}
+      {sheet?.kind === 'profile' &&
+        (() => {
+          const x = seats.find((y) => y.who === sheet.who);
+          return x ? <PlayerProfile p={asModal(x)} isYou={x.who === me} onEdit={() => setSheet({ kind: 'edit' })} onClose={() => setSheet(null)} /> : null;
+        })()}
+      {sheet?.kind === 'edit' &&
+        (() => {
+          const x = seats.find((y) => y.who === me);
+          if (!x) return null;
+          return (
+            <EditProfile
+              p={asModal(x)}
+              onClose={() => setSheet(null)}
+              onSave={({ name, character }) => {
+                setProfile(me, { name, character });
+                // The flows' own screens (rosters, invite text) read the store's names.
+                if (me === 'host') setStore({ hostName: name });
+                else if (me === 'guest') setStore({ guestName: name });
+                setSheet(null);
+                setNote('A fresh face for game night.');
+              }}
+            />
+          );
+        })()}
+      {sheet?.kind === 'leave' && (
+        <LeaveParty
+          onClose={() => setSheet(null)}
+          onLeave={() => {
+            setSheet(null);
+            if (onLeave) onLeave();
+            else setNote('You left the party. The fun goes on.');
+          }}
+        />
+      )}
+      {sheet?.kind === 'invite' && (
+        <InviteToParty
+          desk={desk}
+          host={seats.find((y) => y.who === me)?.name ?? 'Your friend'}
+          image={asset(game.name === 'Cerebral Combat' ? 'img/cc/lobby-bg.webp' : 'img/bingo/tile.jpg')}
+          onClose={() => setSheet(null)}
+          onDone={(msg) => {
+            setSheet(null);
+            setNote(msg);
+          }}
+        />
+      )}
       {confirm && (
         <div className="bg-confirm" onClick={() => setConfirm(false)}>
           <div className="bg-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="bg-confirm-h" onClick={(e) => e.stopPropagation()}>
-            <h3 id="bg-confirm-h">Exit the game?</h3>
-            <p>This ends {game.name} for everyone. The whole party heads back to the hub together.</p>
+            <h3 id="bg-confirm-h">Exit the game for everyone?</h3>
+            <p>This ends {game.name} on every device. The whole party heads back to the hub together.</p>
             <div className="bg-confirm-actions">
               <button
                 type="button"
@@ -570,7 +628,7 @@ export function TopBar({
                   else setNote(`${game.name} ended for everyone`);
                 }}
               >
-                Exit for everyone
+                Exit anyway
               </button>
               <button type="button" className="bg-stay" autoFocus onClick={() => setConfirm(false)}>
                 Keep playing

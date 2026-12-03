@@ -23,13 +23,14 @@
     return a.finished;
   };
 
-  function sourceFor(phone, id) {
+  function sourceFor(phone, id, self) {
+    if (self) return phone.querySelector('.ph-bar .kit-party') || phone.querySelector('.ph-bar');
     const dot = phone.querySelector(`.ph-bar .kit-stack-dot[data-edit="${CSS.escape(id)}"]`);
     if (dot && dot.getClientRects().length && getComputedStyle(dot).display !== 'none') return dot;
     return phone.querySelector('.ph-bar .kit-party') || phone.querySelector('.ph-bar');
   }
 
-  async function start(actor) {
+  async function start(actor, { self = false } = {}) {
     const phone = document.getElementById('phone-hub');
     if (!phone || !phone.getClientRects().length || !actor) return;
     cancel();
@@ -42,7 +43,7 @@
     el.setAttribute('role', 'status');
     el.innerHTML = `<div class="phl-backdrop"></div><div class="phl-glow"></div>
       <div class="phl-flight"><div class="phl-ring"></div><img class="phl-tile" src="assets/bingo/tile.webp" alt="Bingo" width="800" height="450"></div>
-      <div class="phl-caption"><span class="phl-face"><img src="${bank.imageURL(actor.character)}" style="${bank.imageStyle(actor.character)}" alt=""></span><span><strong>${esc(actor.name)} launched Bingo</strong><small>Getting the room ready</small></span></div>`;
+      <div class="phl-caption"><span class="phl-face"><img src="${bank.imageURL(actor.character)}" style="${bank.imageStyle(actor.character)}" alt=""></span><span><strong>${self ? 'You launched Bingo' : `${esc(actor.name)} launched Bingo`}</strong><small>Getting the room ready</small></span></div>`;
     phone.append(el);
 
     // Measure in the overlay's own CSS pixels: the phone may be zoomed to fit the window.
@@ -58,7 +59,7 @@
     el.style.setProperty('--phl-top', `${cy}px`);
     el.style.setProperty('--phl-half', `${h / 2}px`);
     const flight = el.querySelector('.phl-flight');
-    const src = sourceFor(phone, actor.id).getBoundingClientRect();
+    const src = sourceFor(phone, actor.id, self).getBoundingClientRect();
     const sx = (src.left + src.width / 2 - box.left) / k;
     const sy = (src.top + src.height / 2 - box.top) / k;
     const s0 = Math.max(0.08, Math.min(src.width, src.height) / k / h);

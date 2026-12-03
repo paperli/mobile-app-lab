@@ -11,3 +11,6 @@
 [data-embed="phone"] .phone-device::before,[data-embed="phone"] .phone-device::after,[data-embed="phone"] .ph-home{display:none}
 [data-embed="phone"] .phone-screen{height:100vh;max-height:none;min-height:0;border-radius:0}
 [data-embed="phone"] .ph-status{display:none}
+/* The embedded phone hub has no status bar, so the Bingo lobby, its launch and its
+   return screen start at the top instead of 54px down. */
+[data-embed="phone"] #bingo-phone-lobby,[data-embed="phone"] .phl,[data-embed="phone"] .bk-return.is-phone{top:0}

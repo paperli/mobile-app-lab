@@ -78,8 +78,6 @@
     const nights = 6 + (seed >>> 9) % 23;
     const characterName = label(avatar.name,'Weekend character');
     const characterGame = label(avatar.game || avatar.group,'Weekend');
-    const favoriteGenres = [...new Set(library.map(game=>game.meta))];
-    const tags = [favoriteGenres[0] + ' regular',favoriteGenres[1] + ' fan','One more round'];
     const playShares = [.39,.27,.18];
     const times = ['2 hours ago','Yesterday','3 days ago'];
 
@@ -92,12 +90,11 @@
     // portraitHTML is markup from the application's trusted portrait renderer.
     // Every player, character, game label, attribute, and URL is escaped separately.
     return `<div class="modal-body pp-body">
-      <div class="pp-top"><span class="pp-demo-label">Demo profile</span><button class="icon-button pp-close" data-action="close-modal" aria-label="Close player profile">${closeIcon}</button></div>
+      <div class="pp-top"><button class="icon-button pp-close" data-action="close-modal" aria-label="Close player profile">${closeIcon}</button></div>
       <header class="pp-identity"><div class="pp-avatar">${portraitHTML}</div><div class="pp-person"><h2 id="modal-title">${escapeHTML(playerName)}</h2><p class="pp-character">${escapeHTML(characterName)} <span aria-hidden="true">·</span> ${escapeHTML(characterGame)}</p>${isCurrent?`<button class="pp-edit-button" data-profile-edit="${escapeHTML(playerId)}">${editIcon}Edit profile</button>`:''}</div></header>
       <dl class="pp-stats" aria-label="Sample player statistics"><div><dt>Games played</dt><dd>${totalPlays}</dd></div><div><dt>Wins</dt><dd>${wins}</dd></div><div><dt>Party nights</dt><dd>${nights}</dd></div></dl>
       <section class="pp-section" aria-labelledby="pp-most-played"><div class="pp-section-heading"><h3 id="pp-most-played">Most played</h3><span>Room favorites</span></div><ul class="pp-favorite-games">${mostPlayed}</ul></section>
       <section class="pp-section" aria-labelledby="pp-recently-played"><div class="pp-section-heading"><h3 id="pp-recently-played">Recently played</h3></div><ul class="pp-recent-games">${recentlyPlayed}</ul></section>
-      <footer class="pp-footer"><ul class="pp-tags" aria-label="Sample player interests">${tags.map(tag=>`<li>${escapeHTML(tag)}</li>`).join('')}</ul><p>Sample activity for this prototype.</p></footer>
     </div>`;
   }
 

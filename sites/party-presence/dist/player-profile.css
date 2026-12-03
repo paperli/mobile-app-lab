@@ -1,8 +1,7 @@
 /* Player-profile presentation, scoped away from account and avatar editors. */
 dialog.player-profile-sheet{width:min(680px,calc(100vw - 32px));max-height:calc(100dvh - 40px);background:#1b112e}
 .player-profile-sheet .pp-body{padding:24px 28px 26px}
-.player-profile-sheet .pp-top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:13px}
-.player-profile-sheet .pp-demo-label{font-size:12px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:#b5a3c6}
+.player-profile-sheet .pp-top{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-bottom:13px}
 .player-profile-sheet .pp-close{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;flex-shrink:0}
 .player-profile-sheet .pp-identity{display:flex;align-items:center;gap:22px;min-width:0;margin-bottom:23px}
 .player-profile-sheet .pp-avatar{flex:0 0 96px;display:flex;align-items:center;justify-content:center}
@@ -37,10 +36,6 @@ dialog.player-profile-sheet{width:min(680px,calc(100vw - 32px));max-height:calc(
 .player-profile-sheet .pp-recent-copy p{margin:4px 0 0;font-size:12px;line-height:1.3;color:#a88fb9}
 .player-profile-sheet .pp-recent-copy p>span{margin:0 3px;color:#79658e}
 .player-profile-sheet .pp-play-time{flex-shrink:0;font-size:12px;line-height:1.4;color:#a18aad;text-align:right}
-.player-profile-sheet .pp-footer{margin-top:22px;padding-top:18px;border-top:1px solid #ffffff10}
-.player-profile-sheet .pp-tags{display:flex;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:0}
-.player-profile-sheet .pp-tags li{padding:6px 9px;border:1px solid #4c345d;border-radius:99px;font-size:12px;line-height:1.3;color:#cbb7da;background:#241831}
-.player-profile-sheet .pp-footer>p{margin-top:13px;font-size:12px;line-height:1.5;color:#95809f}
 @media(max-width:540px){
   .player-profile-sheet .pp-body{padding:19px 20px 22px}
   .player-profile-sheet .pp-top{margin-bottom:15px}
@@ -65,5 +60,4 @@ dialog.player-profile-sheet{width:min(680px,calc(100vw - 32px));max-height:calc(
   .player-profile-sheet .pp-recent-copy h4{font-size:13px}
   .player-profile-sheet .pp-recent-copy p{font-size:11px}
   .player-profile-sheet .pp-play-time{grid-column:2;font-size:11px;text-align:left;color:#8e789d}
-  .player-profile-sheet .pp-footer{margin-top:19px;padding-top:16px}
 }

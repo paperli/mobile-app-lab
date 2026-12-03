@@ -27,7 +27,7 @@ const BIG: BSeat[] = [
 type Demo = { key: string; title: string; note: string; mode: BarMode; seats?: BSeat[]; micOn?: boolean; menuOpen?: boolean; tall?: boolean; narrow?: boolean; exit?: boolean; screen?: boolean };
 
 const PHONE: Demo[] = [
-  { key: 'lobby', title: 'Game lobby', note: 'Press ✕: “Exit the game?” → Exit for everyone ends it on every device, plays the back-to-the-hub screen and lands on the phone hub.', mode: 'lobby', exit: true },
+  { key: 'lobby', title: 'Game lobby', note: 'Press ✕: “Exit the game for everyone?” → Exit anyway ends it on every device, plays the back-to-the-hub screen and lands on the phone hub.', mode: 'lobby', exit: true },
   { key: 'game', title: 'Gameplay', note: '‹ goes back out of the round.', mode: 'game' },
   { key: 'hub', title: 'Hub', note: 'The Weekend logo takes the left slot; nothing to close.', mode: 'hub' },
   { key: 'muted', title: 'Mic', note: 'A toggle. On, the canary ring is driven by your mic’s input volume, not a looping animation: it grows as you speak louder and rests when you’re quiet (the level is simulated in this prototype). Muted, it turns red and the headset is struck through.', mode: 'lobby', micOn: false },

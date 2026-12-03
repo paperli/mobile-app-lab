@@ -285,12 +285,17 @@ function resetParty() {
   renderParty();showToast('The original crew is back.');
 }
 /* Dialogs started from the phone hub open inside the phone, not over the page. */
-let lastPress=null;
-document.addEventListener('pointerdown',e=>{lastPress=e.target},true);
-document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')lastPress=e.target},true);
-function phoneFor(){
+/* Modals open inside the frame you pressed in: the phone's screen or the desktop hub.
+   The frame is noted on press, because a menu item is gone by the time its modal opens. */
+const FRAMES='.phone-screen, #hub';
+let lastPress=null, lastFrame=null;
+const noteFrame=target=>{lastPress=target;lastFrame=target?.closest?.(FRAMES)||null;};
+document.addEventListener('pointerdown',e=>noteFrame(e.target),true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')noteFrame(e.target)},true);
+function frameFor(){
+  if(lastFrame?.isConnected)return lastFrame;
   const origin=lastPress?.isConnected?lastPress:document.activeElement;
-  return origin?.closest?.('.phone-screen')||null;
+  return origin?.closest?.(FRAMES)||null;
 }
 function openModal(html,{className='',returnFocus=null}={}) {
   window.PartyGameTiles?.close();
@@ -306,15 +311,18 @@ function openModal(html,{className='',returnFocus=null}={}) {
   modal.classList.toggle('avatar-catalog',className==='avatar-catalog');
   $('#modal-content').innerHTML=html;
   if(!modal.open){
-    const phone=phoneFor();
-    if(phone){
+    const frame=frameFor();
+    if(frame){
       const scrim=document.createElement('div');
       scrim.className='phone-modal-scrim';
       scrim.addEventListener('click',closeModal);
-      phone.append(scrim,modal);
+      frame.append(scrim,modal);
       modal.classList.add('in-phone');
+      modal.classList.toggle('in-desk',frame.id==='hub');
       modal.show();
-      modal.querySelector('[autofocus], button, input')?.focus();
+      modal.querySelector('[autofocus], button, input')?.focus({preventScroll:true});
+      // The frame can run past the window: bring the whole modal into view.
+      modal.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }else modal.showModal();
   }
 }
@@ -326,7 +334,7 @@ function closeModal() {
   document.body.append($('#toast'));
   modal.close();modalDraft=null;
   if(modal.classList.contains('in-phone')){
-    modal.classList.remove('in-phone');
+    modal.classList.remove('in-phone','in-desk');
     modal.previousElementSibling?.classList.contains('phone-modal-scrim') && modal.previousElementSibling.remove();
     document.body.append(modal);
   }
@@ -365,7 +373,7 @@ function editPlayer(id,{account=false}={}) {
   modalDraft={...player};
   modalAvatarGroup=avatarBank.resolve(player.character).group;
   modalAvatarBrowse=false;
-  openModal(`<div class="modal-body"><h2 id="modal-title" class="sr-only">${account?'Manage Account':'Edit profile'}</h2><div class="modal-profile-preview" id="profile-preview">${portrait(player.character)}<span><strong id="preview-name">${escapeHTML(player.name)}</strong><small>${id==='ken'?'Your Weekend identity':'Weekend player'}</small></span></div><label class="field-label" for="player-name">Player name</label><input class="name-input" id="player-name" maxlength="20" value="${escapeHTML(player.name)}" autocomplete="off" placeholder="Your player name"><span class="field-label">Choose your avatar</span>${characterGrid(player.character)}<div class="modal-buttons avatar-editor-actions"><button class="modal-secondary" data-action="close-modal">Cancel</button><button class="modal-primary" data-action="save-profile">Save changes</button></div></div>`,{className:'avatar-bank-editor'});
+  openModal(`<div class="modal-body">${modalHeading(account?'Manage Account':'Edit Profile')}<div class="modal-profile-preview" id="profile-preview">${portrait(player.character)}<span><strong id="preview-name">${escapeHTML(player.name)}</strong><small>${id==='ken'?'Your Weekend identity':'Weekend player'}</small></span></div><label class="field-label" for="player-name">Player name</label><input class="name-input" id="player-name" maxlength="20" value="${escapeHTML(player.name)}" autocomplete="off" placeholder="Your player name"><span class="field-label">Choose your avatar</span>${characterGrid(player.character)}<div class="modal-buttons avatar-editor-actions"><button class="modal-primary" data-action="save-profile">Save changes</button></div></div>`,{className:'avatar-bank-editor'});
   $('#player-name').addEventListener('input',e=>{
     modalDraft.name=e.target.value;
     $('#preview-name').textContent=e.target.value.trim()||'Your name';
@@ -522,7 +530,7 @@ document.addEventListener('click',e=>{
   if(button.dataset.avatarGroup)return selectAvatarGroup(button.dataset.avatarGroup);
   if(button.dataset.character)return chooseCharacter(button.dataset.character);
   if(button.dataset.previewPartyIcon)return previewPartyIcon(button.dataset.previewPartyIcon);
-  if(button.dataset.openGame)return previewGame(button.dataset.openGame);
+  if(button.dataset.openGame)return button.dataset.openGame==='bingo'&&window.PartyLaunchDemo?.launchSelf?window.PartyLaunchDemo.launchSelf():previewGame(button.dataset.openGame);
   if(button.dataset.game)return changeHero(button.dataset.game);
   if(button.dataset.featureGame){changeHero(button.dataset.featureGame);closeModal();return}
   if(button.dataset.action && actions[button.dataset.action])return actions[button.dataset.action](button);
@@ -587,7 +595,7 @@ window.PartyPrototype={
   getContext:()=>({players:state.players.map(player=>({...player})),currentId:state.current.id}),
   getGames:()=>games.map(game=>({...game})),
   openGame:previewGame,
-  playGame:id=>id==='bingo'?window.PartyLaunchDemo?.launch():previewGame(id),
+  playGame:id=>id==='bingo'?window.PartyLaunchDemo?.launchSelf():previewGame(id),
   dismissOverlays:()=>{window.PartyGameTiles?.close();setMenu(null);if(modal.open)closeModal();},
   /** The top bar's right side (mic, party, desktop Invite) for an in-game bar. */
   topBarHTML:(key,desk,extra={})=>window.PartyTopBar.markup({key,desk,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu===`party-${key}`,portrait,...extra}),

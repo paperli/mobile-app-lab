@@ -65,7 +65,8 @@
     backButton.textContent=['idle','lobby'].includes(value)?'Back to hub':'Cancel launch';
     readyButton.disabled=value!=='lobby';
     launchNote.hidden=['idle','lobby'].includes(value);
-    launchNote.textContent=activeActor && value!=='idle'?`${activeActor.name} ${value==='lobby'?'launched':'is launching'} Bingo.`:'';
+    const you=activeActor?.id===currentId;
+    launchNote.textContent=activeActor && value!=='idle'?`${you?'You':activeActor.name} ${value==='lobby'?'launched':you?'are launching':'is launching'} Bingo.`:'';
   }
   function blockHub() {
     previousHubHeight=hub.style.height;
@@ -156,14 +157,22 @@
       }
     });
   }
+  // Your own circle in the hub's bar: the first one on screen (the topbar's "me" circle,
+  // or the party button in other layouts), so a launch of your own buds from you.
+  function selfSource() {
+    const picks=[...hub.querySelectorAll(`.kit-stack-dot.is-me, .kit-party-toggle, [data-edit="${CSS.escape(currentId)}"]`)];
+    return picks.find(el=>el.getClientRects().length) || picks[0] || null;
+  }
+  /** id: who launches. Omitted or your own id = you launched it from a game tile. */
   async function launch(id=playerSelect.value) {
     if(phase!=='idle')return;
-    const actor=players.find(p=>p.id===id && p.id!==currentId);
+    const self=id===currentId;
+    const actor=players.find(p=>p.id===id);
     if(!actor || !window.PartyBingoLobby)return;
     activeActor={...actor};
     const token=++run;
     window.PartyPrototype?.dismissOverlays();
-    const source=document.querySelector(`[data-edit="${CSS.escape(actor.id)}"]`);
+    const source=self?selfSource():document.querySelector(`[data-edit="${CSS.escape(actor.id)}"]`);
     if(!source){live.textContent='Open the hub to see the player launching Bingo.';return;}
     let sourceRect=source.getBoundingClientRect();
     // Bring the avatar into view only when the desktop hub itself is on screen;
@@ -180,19 +189,19 @@
     origin.classList.add('is-launch-origin');
     blockHub();
     setPhase('travelling');
-    window.PartyPhoneLaunch?.start(actor); // the phone hub launches in step
+    window.PartyPhoneLaunch?.start(actor,{self}); // the phone hub launches in step
     overlay.hidden=false;
     const frame=overlay.getBoundingClientRect();
     overlay.style.setProperty('--launch-tile-width',`${Math.min(360,frame.width*(frame.width<600?.72:.52),frame.height*.56)}px`);
     backdrop.style.opacity='0';
     glow.style.opacity='0';
     caption.style.opacity='0';
-    caption.innerHTML=`<span class="bingo-launch-caption-avatar"><img src="${window.PartyAvatarBank.imageURL(actor.character)}" style="${window.PartyAvatarBank.imageStyle(actor.character)}" alt="" width="36" height="36"></span><span><strong>${escapeHTML(actor.name)} launched Bingo</strong><small>Getting the room ready</small></span>`;
+    caption.innerHTML=`<span class="bingo-launch-caption-avatar"><img src="${window.PartyAvatarBank.imageURL(actor.character)}" style="${window.PartyAvatarBank.imageStyle(actor.character)}" alt="" width="36" height="36"></span><span><strong>${self?'You launched Bingo':`${escapeHTML(actor.name)} launched Bingo`}</strong><small>Getting the room ready</small></span>`;
     const dx=rect.left+rect.width/2-frame.left-frame.width/2;
     const dy=rect.top+rect.height/2-frame.top-frame.height/2;
     const startScale=Math.max(.08,Math.min(.4,rect.width/flight.getBoundingClientRect().height*.82));
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    live.textContent=`${actor.name} is starting Bingo.`;
+    live.textContent=self?'You’re starting Bingo.':`${actor.name} is starting Bingo.`;
     backButton.focus({preventScroll:true});
     try {
       if(reduced){
@@ -299,7 +308,12 @@
       event.preventDefault();event.stopImmediatePropagation();backToHub();
     }
   },true);
-  window.PartyLaunchDemo={sync,launch,backToHub};
+  /** You pick Bingo from a hub tile: the same launch, from your own circle. */
+  function launchSelf() {
+    if(phase==='lobby')backToHub({focus:false});
+    return launch(currentId);
+  }
+  window.PartyLaunchDemo={sync,launch,launchSelf,backToHub};
   const context=window.PartyPrototype?.getContext();
   if(context)sync(context.players,context.currentId);
 })();

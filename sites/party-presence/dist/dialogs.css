@@ -36,3 +36,11 @@ dialog.avatar-bank-editor .avatar-bank{flex:1 1 auto;min-height:0;display:flex;f
 dialog.avatar-bank-editor .avatar-bank .character-grid{flex:1 1 auto;min-height:96px;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px 16px;padding:4px;align-content:start;scrollbar-width:thin}
 dialog.avatar-bank-editor .avatar-editor-actions{position:static;box-shadow:none;background:none;padding-top:4px}
 dialog.avatar-bank-editor .avatar-bank>.avatar-collections{flex:none}
+/* Edit profile: a close X at the top right; Save is sized to its label, on the left. */
+.avatar-editor-actions{justify-content:flex-start}
+.avatar-editor-actions .modal-primary{flex:none;padding-inline:22px}
+/* Modal close X: the same 40px circle as the top bar's buttons (black, 2px hairline). */
+#modal .icon-button[data-action="close-modal"]{box-sizing:border-box;width:40px;height:40px;padding:0;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.12);background:#000;color:#f3f4f1;transition:transform 150ms ease-out,border-color 150ms ease-out}
+#modal .icon-button[data-action="close-modal"]:hover{background:#000;border-color:rgba(255,255,255,.32)}
+#modal .icon-button[data-action="close-modal"]:active{transform:scale(.9)}
+#modal .icon-button[data-action="close-modal"] svg{width:20px;height:20px}

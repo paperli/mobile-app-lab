@@ -990,3 +990,147 @@ button.kit-stack-more:hover { border-color: rgba(255, 255, 255, 0.4); }
 .cc-remote-start { height: 64px; margin-top: 4px; background: #ffda0a; color: #0d0b14; font-size: 18px; letter-spacing: 0.12em; outline: 4px solid rgba(255, 218, 10, 0.5); outline-offset: 5px; animation: cc-ring 1.6s ease-in-out infinite; }
 @keyframes cc-ring { 50% { outline-color: rgba(255, 218, 10, 0.1); } }
 .cc-remote-invite { height: 44px; margin-top: 6px; background: #181235; color: #9a93b0; font-size: 10px; }
+
+/* ── Party bar modals (party-modals.tsx), ported from the party-presence hub ──
+   Player profile, Edit profile, Leave party and Invite to Party open inside the
+   device they were pressed on (the nearest positioned screen), never the window. */
+.pm { container: pmframe / size; position: absolute; inset: 0; z-index: 35; display: grid; place-items: center; padding: 12px; background: rgba(8, 3, 16, 0.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade 0.2s; font-family: Inter, system-ui, sans-serif; }
+.cc-party .pm, .cc-party .pm-pop, .cc-party .pm-pop-catch, .cc-party .share-scrim { pointer-events: auto; }
+.pm-card { container: pm / inline-size; display: flex; flex-direction: column; width: min(480px, 100%); max-height: 100%; overflow: hidden; border-radius: 22px; background: #1b112e; border: 1px solid #574064; color: #f3f4f1; box-shadow: 0 35px 130px rgba(0, 0, 0, 0.6); animation: pop 0.25s var(--ease); text-align: left; }
+.pm-card.is-profile { width: min(680px, 100%); }
+.pm-card.is-editor { width: min(560px, 100%); }
+.pm-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 26px 28px; }
+.pm-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.pm-top h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+.pm-x { flex: none; width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; border-radius: 8px; color: #a99bb8; }
+.pm-x:hover { background: #2a2035; color: #fff; }
+.pm-copy { margin: -6px 0 22px; color: #b5a5c4; font-size: 14px; line-height: 1.6; }
+.pm-buttons { display: flex; gap: 10px; }
+.pm-primary, .pm-secondary { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 17px; border-radius: 9px; font: 600 14px Inter, system-ui, sans-serif; }
+.pm-primary { flex: 1; background: #ffdf64; color: #0a0322; }
+.pm-primary:hover { background: #ffeca6; }
+.pm-primary.is-danger { background: #ffb2af; }
+.pm-secondary { background: #35223f; color: #cebfda; border: 1px solid #53395f; }
+.pm-primary:focus-visible, .pm-secondary:focus-visible, .pm-x:focus-visible, .pm-option:focus-visible, .pm-collection:focus-visible { outline: 2px solid #ffda0a; outline-offset: 2px; }
+.pm-portrait { position: relative; display: inline-block; flex: none; border-radius: 50%; overflow: hidden; background: #423c4b; }
+.pm-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pm-portrait.is-ring { box-shadow: 0 0 0 3px rgba(255, 223, 100, 0.42); }
+.pm-initial { flex: none; display: inline-grid; place-items: center; border-radius: 50%; font-family: Fredoka, sans-serif; font-weight: 700; color: #1c1b17; }
+
+/* Edit profile: only the character grid scrolls. */
+.pm-editor .pm-body { display: flex; flex-direction: column; overflow: hidden; }
+.pm-editor .pm-body > * { flex: none; }
+.pm-preview { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 16px; border-radius: 14px; background: #281d39; border: 1px solid #493351; }
+.pm-preview strong { display: block; font-size: 20px; }
+.pm-preview small { display: block; margin-top: 4px; font-size: 13px; color: #bdaac9; }
+.pm-label { display: block; margin-bottom: 9px; font-size: 13px; color: #cab9d9; }
+.pm-input { width: 100%; margin-bottom: 20px; padding: 12px 14px; border: 1px solid #60476c; border-radius: 9px; background: #120b20; color: #fff; font: 500 16px Inter, system-ui, sans-serif; outline: none; }
+.pm-input:focus { border-color: #ffdf64; }
+.pm-input.is-error { border-color: #ff8a8a; margin-bottom: 6px; }
+.pm-error { margin: 0 0 14px; font-size: 13px; color: #ff9d9d; }
+.pm-editor .pm-bank { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pm-collections { flex: none; display: flex; gap: 8px; margin: 0 0 14px; padding-bottom: 14px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.pm-collections::-webkit-scrollbar { display: none; }
+.pm-collection { flex: none; padding: 8px 14px; border-radius: 999px; background: #1a132d; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.18); color: #f3f4f1; font: 500 14px Inter, system-ui, sans-serif; white-space: nowrap; }
+.pm-collection:hover { background: #241b3b; }
+.pm-collection.is-active { background: #ffdf64; color: #0a0322; box-shadow: none; }
+.pm-grid { flex: 1 1 auto; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px; align-content: start; margin: 0 -4px 16px; padding: 4px; scrollbar-width: thin; }
+.pm-option { position: relative; display: grid; place-items: center; padding: 10px; border-radius: 13px; background: #1a132d; border: 1px solid rgba(255, 255, 255, 0.1); }
+.pm-option:hover { background: #241b3b; }
+.pm-option.is-selected { background: #2a2340; border-color: #ffdf64; }
+.pm-check { position: absolute; top: 6px; right: 6px; display: none; width: 16px; height: 16px; place-items: center; border-radius: 50%; background: #ffdf64; color: #1b112e; }
+.pm-option.is-selected .pm-check { display: grid; }
+
+/* Player profile */
+.pp-top { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-bottom: 12px; }
+.pp-identity { display: flex; align-items: center; gap: 20px; min-width: 0; margin-bottom: 22px; }
+.pp-person { flex: 1; min-width: 0; }
+.pp-person h2 { margin: 0; font-size: 36px; font-weight: 700; line-height: 1.05; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+.pp-character { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #b9a7cc; }
+.pp-character > span { margin: 0 4px; color: #79658e; }
+.pp-edit-button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; margin-top: 11px; padding: 7px 11px; border: 1px solid #665044; border-radius: 8px; background: #372936; color: #ffdf64; font: 500 13px Inter, system-ui, sans-serif; }
+.pp-edit-button:hover { background: #49353e; border-color: #927248; }
+.pp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 24px; padding: 16px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.pp-stats > div { display: flex; flex-direction: column-reverse; gap: 5px; padding: 0 16px; border-left: 1px solid rgba(255, 255, 255, 0.07); }
+.pp-stats > div:first-child { padding-left: 0; border-left: 0; }
+.pp-stats dt { font-size: 13px; color: #b4a0c4; }
+.pp-stats dd { margin: 0; font-size: 26px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; color: #f4e8f6; }
+.pp-section + .pp-section { margin-top: 22px; }
+.pp-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.pp-section-heading h3 { margin: 0; font-size: 17px; font-weight: 500; letter-spacing: -0.02em; }
+.pp-section-heading > span { font-size: 12px; color: #9e88b1; }
+.pp-favorite-games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pp-game-card { min-width: 0; }
+.pp-game-card > img, .pp-recent-row > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; outline: 1px solid rgba(255, 255, 255, 0.08); outline-offset: -1px; }
+.pp-game-copy { padding-top: 8px; }
+.pp-game-copy h4, .pp-recent-copy h4 { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.35; color: #e9ddf0; overflow-wrap: anywhere; }
+.pp-game-copy p, .pp-recent-copy p { margin: 4px 0 0; font-size: 12px; line-height: 1.3; color: #a88fb9; }
+.pp-recent-copy p > span { margin: 0 3px; color: #79658e; }
+.pp-recent-games { margin: 0; padding: 0; list-style: none; }
+.pp-recent-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.pp-recent-row:first-child { padding-top: 0; border-top: 0; }
+.pp-recent-row > img { flex: 0 0 66px; width: 66px; border-radius: 6px; }
+.pp-recent-copy { flex: 1; min-width: 0; }
+.pp-play-time { flex: none; font-size: 12px; color: #9e88b1; }
+@container pm (max-width: 460px) {
+  .pm-body { padding: 20px 18px; }
+  .pp-identity { gap: 14px; }
+  .pp-identity > :first-child { width: 64px !important; height: 64px !important; font-size: 30px !important; }
+  .pp-person h2 { font-size: 28px; }
+  .pp-stats > div { padding: 0 10px; }
+  .pp-stats dd { font-size: 22px; }
+  .pp-stats dt { font-size: 12px; }
+  .pp-favorite-games { gap: 8px; }
+  .pp-game-copy h4, .pp-recent-copy h4 { font-size: 13px; }
+  .pp-play-time { display: none; }
+  .pm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pm-option { padding: 6px; }
+  .pm-option .pm-portrait { width: 52px !important; height: 52px !important; }
+  .pm-preview { padding: 12px; }
+}
+
+/* Invite to Party on desktop: a popover under the party, inside the window. */
+.pm-pop-catch { position: absolute; inset: 0; z-index: 35; }
+.pm-pop { position: absolute; z-index: 36; top: 64px; right: 16px; width: min(360px, calc(100% - 24px)); padding: 16px; border-radius: 18px; background: #1b112e; border: 1px solid #574064; color: #f3f4f1; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); font-family: Inter, system-ui, sans-serif; text-align: left; animation: menu-in 0.18s var(--ease); }
+.pm-pop-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.pm-pop-top h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.pm-pop-card { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 12px; background: #281d39; margin-bottom: 12px; }
+.pm-pop-card img { width: 72px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; flex: none; }
+.pm-pop-card b { display: block; font-size: 13px; line-height: 1.3; }
+.pm-pop-card small { display: block; margin-top: 3px; font-size: 12px; color: #a88fb9; }
+.pm-pop-link { display: flex; gap: 8px; margin-bottom: 12px; }
+.pm-pop-link input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid #60476c; border-radius: 8px; background: #120b20; color: #d8cbe3; font: 500 13px Inter, system-ui, sans-serif; }
+.pm-pop-copy { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 8px; background: #ffdf64; color: #0a0322; font: 600 13px Inter, system-ui, sans-serif; white-space: nowrap; }
+.pm-pop-targets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.pm-pop-targets button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 10px; background: #261a37; border: 1px solid #4b3156; color: #e3d6ec; font: 500 12px Inter, system-ui, sans-serif; }
+.pm-pop-targets button:hover, .pm-pop-copy:hover { filter: brightness(1.1); }
+.pm-pop-code { margin: 0; font-size: 12px; color: #a88fb9; }
+.pm-pop-code b { color: #e9ddf0; }
+
+/* Party menu rows open that player's profile. */
+.kit-menu .kit-menu-players li { padding: 0; }
+.kit-menu .kit-menu-players button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; font: 600 15px Inter, system-ui, sans-serif; }
+.kit-menu .kit-menu-players .pm-portrait { width: 32px; height: 32px; }
+.kit-stack-dot > .pm-portrait { display: block; }
+/* Short screens (Cerebral Combat's landscape phone): the whole editor scrolls instead
+   of only the grid, and the preview card steps aside for the avatars. */
+@container pmframe (max-height: 520px) {
+  .pm-editor .pm-body { overflow-y: auto; }
+  .pm-editor .pm-bank { flex: none; display: block; }
+  .pm-editor .pm-grid { overflow: visible; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .pm-editor .pm-preview { display: none; }
+  .pm-editor .pm-buttons { position: sticky; bottom: -20px; margin: 0 -18px -20px; padding: 12px 18px 20px; background: linear-gradient(transparent, #1b112e 30%); }
+}
+/* Top bar states page: the frames are short previews, so a frame grows to a real
+   screen's height while one of the party modals is open in it. */
+.tb-frame:has(.pm, .pm-pop, .share-scrim) { height: 720px; transition: height 0.25s var(--ease); }
+.tb-item.is-desk .tb-frame:has(.pm, .pm-pop) { height: 640px; }
+.tb-frame.is-land:has(.pm, .share-scrim) { height: 390px; }
+/* Edit profile: a close X at the top right; Save is sized to its label, on the left. */
+.pm-buttons.is-start { justify-content: flex-start; }
+.pm-primary.is-fit { flex: none; padding-inline: 22px; }
+/* Modal close X: the same 40px circle as the top bar's buttons (black, 2px hairline). */
+.pm-x { box-sizing: border-box; width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.12); background: #000; color: #f3f4f1; transition: transform 150ms ease-out, border-color 150ms ease-out; }
+.pm-x:hover { background: #000; color: #f3f4f1; border-color: rgba(255, 255, 255, 0.32); }
+.pm-x:active { transform: scale(0.9); }
+.pm-x svg { width: 20px; height: 20px; }

@@ -15,3 +15,7 @@
 .phone-modal-scrim{position:absolute;inset:0;z-index:90;background:#080310b8;backdrop-filter:blur(6px);animation:phl-fade .2s ease}
 dialog.in-phone{position:absolute;z-index:91;inset:auto 10px;top:50%;transform:translateY(-50%);margin:0;width:auto!important;max-width:none;max-height:calc(100% - 24px);border-radius:20px;animation:phl-fade .2s ease}
 @keyframes phl-fade{from{opacity:0}}
+/* The desktop hub frame: the same in-frame modal, centred at its usual width. */
+dialog.in-phone.in-desk{inset:0;transform:none;margin:auto;width:min(480px,calc(100% - 32px))!important;height:fit-content;max-height:calc(100% - 48px)}
+dialog.in-phone.in-desk.player-profile-sheet{width:min(680px,calc(100% - 32px))!important}
+dialog.in-phone.in-desk.avatar-bank-editor{width:min(560px,calc(100% - 32px))!important}

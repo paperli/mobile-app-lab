@@ -13,7 +13,7 @@ npm run dev:invite            # https://localhost:5178/invite/
 | `#` | Landing page: design principles, invite flows, components, hub prototypes. `#flows`, `#components` and `#hubs` open it at that section (shareable) |
 | `#fighter` | Cerebral Combat: phone lobby (landscape) → share sheet → Messages → Mac Messages → web join page in Safari (who challenged you, name + Join the fight) → Safari character select (P1 host, P2 friend) → VS |
 | `#bingo-phone` | Bingo: phone lobby → share → Messages → friend's iPhone → web join page (name + Join) → App Clip card (Play) → Weekend App Clip → lobby seat 2. The card's “Get the full app” link is a side trip: App Store (Get → Open) → Weekend app → lobby |
-| `#top-bar` | The shared top bar's states, live: lobby ✕ (Exit for everyone → back to the hub), gameplay ‹, hub logo, mic, big-party stacking (phone, wide and narrow desktop), party menu, and Cerebral Combat's landscape bar |
+| `#top-bar` | The shared top bar's states, live: lobby ✕ (Exit anyway → back to the hub), gameplay ‹, hub logo, mic, big-party stacking (phone, wide and narrow desktop), party menu, and Cerebral Combat's landscape bar |
 | `#bingo-desktop` | Bingo: phone lobby → share → Messages → Mac Messages → web join page → desktop Bingo lobby in the browser |
 
 Below 900px wide the stage shows one device at a time and follows the action.
@@ -38,7 +38,7 @@ on the name step shows a **Joining** spinner in its seat and blocks the host's
 Out** (the spec’s Leave Party), which returns to the name step with the name kept and focused. Sending
 an invite doesn't hold a seat: there's no Invited state, and the slot stays **Open** until the friend connects. If the host
 leaves, the crown passes to the next joined player. Every Bingo screen has the same 56px top bar of 40px circle buttons (phone and
-desktop): on the left **✕** in the lobby (asks “Exit the game?”; **Exit for everyone** ends
+desktop): on the left **✕** in the lobby (asks “Exit the game for everyone?”; **Exit anyway** ends
 the game on every device: a dark “back to the hub” screen with clay icons, *You ended
 the game* / *Maya ended the game*, then everyone lands on the real Weekend hub together: the party-presence hub, embedded with
 `?embed=desk|phone&party=…`, desktop hub on a Mac and phone hub on an iPhone), **‹** during gameplay, or
@@ -54,6 +54,12 @@ stacks below it, so no game content sits behind it. Cerebral Combat's character 
 friend's browser gets the desktop bar (✕ + the Cerebral Combat logo, mic, party, Invite); its landscape
 phone lobby gets a 44px see-through version of the bar that floats over the game,
 shown or hidden by tapping any empty part of the game (or the tab at the top centre). `#top-bar` shows every state live.
+
+**Party bar modals.** Every party bar here (Bingo and Cerebral Combat, phone and desktop, and the Top bar states page) behaves like the hubs, using modals ported from `sites/party-presence` into `src/party-modals.tsx`. They open inside the device they were pressed on:
+- a player's circle (desktop) or menu row opens their **profile**, and yours has **Edit profile**
+- **Edit Profile** opens the avatar editor (name plus the 70-character avatar bank; portraits in `public/assets/img/party/portraits/`), and saving updates the circles and the flow's names
+- **Invite to Party** opens the iOS share sheet on a phone or a popover on desktop; the host's phone in a flow keeps the flow's own share step
+- **Leave Party** asks first
 
 **I’m on TV.** Per the per-player screen rule (a phone that scanned the TV's code uses the TV; a device that opened a link, and any desktop browser, uses its own screen; a player can switch), a phone in a game gets a quiet switch in the party menu, under Get Support: **I’m on TV** / **Play on this phone**. It never shows on the hub or on desktop. Flipping it moves the game between the phone (the web game in the Weekend app's web modal) and the TV, where the phone becomes the game's controller, redrawn from each repo's `apps/controller` lobby: Bingo's dealt-in name, blurred card fan, card stepper and invite card (`BingoRemote`), and Cerebral Combat's landscape "YOU'RE IN!" panel with START beside the slanted key art (`CCPhoneLobby`, art `img/cc/lobby-keyart.webp`). The party model lives in
 `src/store.ts` (`bingoSeats`, `joinParty`, `leaveParty`, `endGame`).
