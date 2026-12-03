@@ -191,7 +191,7 @@ export function TopBarStates() {
         title="Desktop"
         lede={
           <>
-            The same bar across the top of the page, with the game logo after ✕ / ‹ and no Invite button: inviting lives in the party menu. Each player circle is its own button: hover for the name, click for that player’s profile; your own circle (with the ⋯ badge) opens the party menu. Hover the mic for its shortcut; <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> (Ctrl+Shift+M on Windows) toggles the first bar’s mic.
+            The same bar across the top of the page, with the game logo after ✕ / ‹ and a dashed invite circle left of the party (hover for Invite to Party). Each player circle is its own button: hover for the name, click for that player’s profile; your own circle (with the ⋯ badge) opens the party menu. Hover the mic for its shortcut; <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> (Ctrl+Shift+M on Windows) toggles the first bar’s mic.
           </>
         }
       >

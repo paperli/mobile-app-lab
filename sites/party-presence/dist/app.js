@@ -285,6 +285,13 @@ function resetParty() {
   renderParty();showToast('The original crew is back.');
 }
 /* Dialogs started from the phone hub open inside the phone, not over the page. */
+/* Input modality: Safari doesn't focus a button on click, so when a popover or modal
+   hands focus back to its trigger in code, Safari shows it as keyboard focus (ring,
+   lift, tooltip). The root notes how you last moved: after a pointer, top-bar focus
+   styles stay hidden; after Tab or the arrows, they show as usual. */
+const NAV_KEYS=new Set(['Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown']);
+document.addEventListener('pointerdown',()=>{document.documentElement.dataset.input='pointer'},true);
+document.addEventListener('keydown',e=>{if(NAV_KEYS.has(e.key))document.documentElement.dataset.input='keyboard'},true);
 /* Modals open inside the frame you pressed in: the phone's screen or the desktop hub.
    The frame is noted on press, because a menu item is gone by the time its modal opens. */
 const FRAMES='.phone-screen, #hub';

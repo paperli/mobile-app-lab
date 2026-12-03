@@ -145,3 +145,19 @@ button.kit-party-more:focus-visible{box-shadow:0 0 0 2px var(--stack-ring),0 0 0
 
 
 /* Phone in a game: the quiet "Play on the TV / on this phone" switch. */
+
+/* Desktop: a dashed invite circle to the left of the party (Invite to Party). */
+.kit-invite-dot{position:relative;flex:none;box-sizing:border-box;width:36px;height:36px;margin-right:8px;padding:0;display:inline-grid;place-items:center;border-radius:50%;border:2px dashed rgba(243,244,241,.42);background:rgba(10,3,34,.35);color:#f3f4f1;cursor:pointer;transition:transform 150ms ease-out,border-color 150ms ease-out,color 150ms ease-out}
+.kit-invite-dot:hover,.kit-invite-dot:focus-visible{border-color:var(--sunshine);color:var(--sunshine);transform:translateY(-2px);outline:none}
+.kit-invite-dot:active{transform:scale(.92)}
+.kit-invite-dot:hover .kit-tip,.kit-invite-dot:focus-visible .kit-tip{opacity:1;transform:translate(-50%,0);transition-delay:150ms}
+
+/* After a pointer (data-input="pointer", set in app.js), focus handed back in code
+   shows nothing on the bar: no tooltip, lift or ring unless the pointer is over it. */
+[data-input="pointer"] .kit-circle:focus-visible:not(:hover) .kit-tip,
+[data-input="pointer"] .kit-stack-dot:focus-visible:not(:hover) .kit-tip,
+[data-input="pointer"] .kit-invite-dot:focus-visible:not(:hover) .kit-tip{opacity:0;transform:translate(-50%,-4px)}
+[data-input="pointer"] .kit-stack-dot.is-button:focus-visible:not(:hover){transform:none}
+[data-input="pointer"] .kit-stack-dot.is-button:focus-visible:not(:hover):not([aria-expanded="true"]) .portrait{box-shadow:none}
+[data-input="pointer"] .kit-invite-dot:focus-visible:not(:hover){border-color:rgba(243,244,241,.42);color:#f3f4f1;transform:none}
+[data-input="pointer"] button.kit-party-more:focus-visible:not(:hover),[data-input="pointer"] .kit-party:focus-visible:not(:hover){box-shadow:none;outline:none}

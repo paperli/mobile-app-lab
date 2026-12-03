@@ -87,8 +87,8 @@
     const el=document.createElement('div');
     el.className='inv-pop';
     el.setAttribute('role','dialog');
-    el.setAttribute('aria-label','Invite a friend');
-    el.innerHTML=`<div class="inv-pop-top"><h3>Invite a friend</h3><button class="inv-x" data-share="close" aria-label="Close">${svg(ICON.close,14)}</button></div>
+    el.setAttribute('aria-label','Invite to Party');
+    el.innerHTML=`<div class="inv-pop-top"><h3>Invite to Party</h3><button class="inv-x" data-share="close" aria-label="Close">${svg(ICON.close,14)}</button></div>
       <div class="inv-card"><img src="${esc(c.image)}" alt=""><div><b>${esc(c.title)}</b><small><a class="inv-url" href="${esc(ctx.url)}" target="_blank" rel="noopener">${esc(c.url)}</a></small></div></div>
       <div class="inv-link"><input value="${esc(ctx.url)}" readonly aria-label="Party invite link"><button class="inv-copy" data-share="copy">${svg(ICON.copy)}Copy link</button></div>
       <div class="inv-targets">

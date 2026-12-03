@@ -69,6 +69,7 @@
     const dots = `<svg viewBox="0 0 12 4" width="10" height="4" aria-hidden="true">${ICON.dots}</svg>`;
     const trigger = desk
       ? `<div class="kit-party is-split" role="group" aria-label="Party: ${count}">
+          ${players.length>=6?'':`<button class="kit-invite-dot" data-action="invite" aria-label="Invite to Party">${svg(ICON.invite,18)}<span class="kit-tip" role="tooltip">Invite to Party</span></button>`}
           <span class="kit-stack">${stackHTML(players,current,portrait,true,key,menuOpen)}</span>
           ${currentIsIn?'':`<button class="kit-party-more kit-party-toggle" data-action="toggle-party" data-bar="${key}" aria-haspopup="menu" aria-controls="${menuId}" aria-expanded="${menuOpen}" aria-label="Party menu">${dots}</button>`}
         </div>`

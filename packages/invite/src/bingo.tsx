@@ -363,8 +363,8 @@ export type BarMode = 'lobby' | 'game' | 'hub';
  * Weekend logo on the hub. Right: the mic toggle, then the party's circles,
  * which open a menu listing every player plus Invite to Party, Edit Profile,
  * Get Support and Leave Party. Desktop adds the game logo after ✕ / ‹, a hover tooltip
- * with the mic shortcut. Inviting lives only in the party menu (Invite to Party);
- * the bar has no Invite button.
+ * with the mic shortcut, and a dashed invite circle left of the party (tooltip:
+ * Invite to Party). Phones invite from the party menu only.
  */
 export function TopBar({
   seats,
@@ -496,6 +496,14 @@ export function TopBar({
           <div className="kit-more" ref={moreRef}>
             {desk ? (
               <div className="kit-party is-split" role="group" aria-label={`Party: ${joined.length} ${joined.length === 1 ? 'player' : 'players'}`}>
+                {seats.length < MAX_SEATS && (
+                  <button type="button" className="kit-invite-dot" aria-label="Invite to Party" onClick={invite}>
+                    <Svg d={Icon.invite} size={compact ? 16 : 18} />
+                    <span className="kit-tip" role="tooltip">
+                      Invite to Party
+                    </span>
+                  </button>
+                )}
                 <PlayerStack
                   seats={seats}
                   me={me}
