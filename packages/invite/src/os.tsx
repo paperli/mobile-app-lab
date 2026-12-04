@@ -62,7 +62,13 @@ const MessagesGlyph = () => (
 );
 
 /** hint: pulse the first person as the flow's next tap (off when the sheet is opened outside the flow). */
-export function ShareSheet({ link, onMessages, onClose, hint = true }: { link: LinkPreview; onMessages: () => void; onClose: () => void; hint?: boolean }) {
+export function ShareSheet({ link, onMessages, onClose, onAccept, hint = true }: {
+  link: LinkPreview;
+  onMessages: () => void;
+  onClose: () => void;
+  onAccept?: () => void;
+  hint?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setOpen(true));
@@ -105,6 +111,9 @@ export function ShareSheet({ link, onMessages, onClose, hint = true }: { link: L
             </button>
           ))}
         </div>
+        {onAccept && (
+          <button type="button" className="share-accept" onClick={onAccept}>Simulate invite acceptance</button>
+        )}
         <div className="share-actions" aria-hidden="true">
           <span>Copy</span>
           <span>Edit Actions…</span>

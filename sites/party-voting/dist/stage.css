@@ -1,0 +1,210 @@
+@font-face {
+  font-family: Repro;
+  src: url('../party-presence/assets/WeekendRepro-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Repro;
+  src: url('../party-presence/assets/WeekendRepro-Medium.woff2') format('woff2');
+  font-weight: 500 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Repro;
+  src: url('../party-presence/assets/WeekendRepro-Bold.woff2') format('woff2');
+  font-weight: 700 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: Repro, Arial, sans-serif;
+  color: #f3f4f1;
+  background: #100c1b;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; }
+a { color: inherit; }
+
+.stage {
+  max-width: 1680px;
+  margin-inline: auto;
+  padding: 20px clamp(12px, 3vw, 48px) 24px;
+}
+
+.stage-header {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 15px;
+}
+
+.stage-logo {
+  display: block;
+  flex: none;
+  width: 112px;
+  height: auto;
+}
+
+.stage-intro {
+  padding-left: 24px;
+  border-left: 1px solid #ffffff22;
+}
+
+.stage-intro h1 {
+  margin: 0;
+  font-size: clamp(23px, 3vw, 31px);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+
+.stage-intro p {
+  margin: 4px 0 0;
+  color: #bfb4cf;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.stage-player {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #ffffff22;
+  border-radius: 18px;
+  background: #1a122a;
+}
+
+.stage-player-header,
+.stage-player-label,
+.stage-player-controls,
+.stage-devices {
+  display: flex;
+  align-items: center;
+}
+
+.stage-player-header {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 9px;
+}
+
+.stage-player-label { gap: 9px; }
+.stage-player-label img {
+  display: block;
+  border: 2px solid var(--seat-color);
+  border-radius: 50%;
+  background: #0a0322;
+}
+
+.stage-player-label h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.stage-player-controls { gap: 8px; }
+
+.stage-devices {
+  gap: 2px;
+  border: 1px solid #ffffff22;
+  border-radius: 9px;
+  padding: 2px;
+  background: #0f091c;
+}
+
+.stage-devices button,
+.stage-open {
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #dcd4e7;
+}
+
+.stage-devices button {
+  min-height: 28px;
+  padding: 3px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.stage-devices button:hover,
+.stage-open:hover { background: #ffffff16; }
+
+.stage-devices button[aria-pressed='true'] {
+  color: #16101d;
+  background: #ffdf64;
+  font-weight: 700;
+}
+
+.stage-open {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border: 1px solid #ffffff22;
+  border-radius: 9px;
+}
+
+.stage-devices button:focus-visible,
+.stage-open:focus-visible,
+.stage-display:focus-within { outline: 2px solid #ffdf64; outline-offset: 2px; }
+
+.stage-viewport {
+  display: grid;
+  place-items: center;
+  height: clamp(220px, calc((100dvh - 246px) / 2), 400px);
+  min-width: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0a0614;
+}
+
+.stage-display {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #0a0322;
+}
+
+.stage-player[data-viewport='phone'] .stage-display {
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px #ffffff30;
+}
+
+.stage-display iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  border: 0;
+  transform-origin: top left;
+}
+
+@media (max-width: 759px) {
+  .stage-grid { grid-template-columns: minmax(0, 1fr); }
+  .stage-viewport { height: auto; }
+  .stage-player[data-viewport='phone'] .stage-viewport { padding-block: 14px; }
+}
+
+@media (max-width: 460px) {
+  .stage { padding-top: 18px; }
+  .stage-header { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .stage-logo { width: 95px; }
+  .stage-intro { padding-left: 0; border: 0; }
+}

@@ -3,14 +3,14 @@
 // short script of steps; screens read the step and dispatch the next one.
 import { useSyncExternalStore } from 'react';
 
-export type ScenarioId = 'fighter' | 'bingo-phone' | 'bingo-desktop';
+export type ScenarioId = 'fighter' | 'bingo-phone' | 'bingo-desktop' | 'hub-party';
 export type GameId = 'fighter' | 'bingo';
 export const GAME_NAMES: Record<GameId, string> = { fighter: 'Cerebral Combat', bingo: 'Bingo' };
 type GamePhase = 'lobby' | 'starting' | 'playing' | 'results';
 
 export type Step =
   // host (always the phone on the left)
-  | 'lobby' // host in the lobby, second slot empty
+  | 'lobby' // host on the hub or in the lobby, alone
   | 'share' // iOS share sheet up
   | 'compose' // Messages compose with the invite prefilled
   // friend
@@ -20,10 +20,10 @@ export type Step =
   | 'store' // App Store page for Weekend (off the main path, from the App Clip card)
   | 'opening' // Weekend app launching into the lobby
   | 'select' // fighter: character select in the browser
-  | 'joined' // the friend is in the lobby; host sees the slot fill
+  | 'joined' // the friend joined on the hub or in the game lobby
   | 'ready' // bingo: every non-host player tapped I'm Ready, so the host can start
   | 'setup' // bingo-phone detour: Sam pressed Sit Out, back on the in-app name step
-  | 'started'; // bingo: the room host pressed Start
+  | 'started'; // the game launched from the hub, or the Bingo round started
 
 export interface Scenario {
   id: ScenarioId;
@@ -92,6 +92,22 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
       { step: 'started', label: 'Game starts', device: 'host' },
     ],
   },
+  'hub-party': {
+    id: 'hub-party',
+    game: 'bingo',
+    title: 'Meet up on the hub',
+    blurb: 'Invite a friend from the Weekend hub. When they join from a desktop or phone, pick a game and launch it together.',
+    guestDevice: 'mac',
+    steps: [
+      { step: 'lobby', label: 'Maya opens the Weekend hub on her phone', device: 'host' },
+      { step: 'share', label: 'Maya taps Invite to Party', device: 'host' },
+      { step: 'compose', label: 'Maya sends the party invite in Messages', device: 'host' },
+      { step: 'inbox', label: 'Sam receives the invite in Messages', device: 'guest' },
+      { step: 'join', label: 'Sam opens the link and accepts the invite', device: 'guest' },
+      { step: 'joined', label: 'The party meets on the hub. Pick Bingo or Cerebral Combat', device: 'host' },
+      { step: 'started', label: 'The game opens on both devices', device: 'host' },
+    ],
+  },
 };
 
 export const isScenarioId = (v: unknown): v is ScenarioId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(SCENARIOS, v);
@@ -106,7 +122,11 @@ export interface State {
   round: number;
   phase: GamePhase | 'returning' | 'hub' | 'launching';
   phaseAt: number;
+  /** Devices participating in the current game, including anyone who sat out. */
   members: Who[];
+  partyMembers: Who[];
+  /** Devices left at their hub when another group launches a game. */
+  waitingAtHub: Who[];
   launch: { game: GameId; by: Who } | null;
   guestName: string;
   /** Fighter ids; the host's pick is preset so the friend sees an opponent. */
@@ -133,14 +153,16 @@ const initial = (scenario: ScenarioId, run = 0, fromParty = false): State => ({
   game: SCENARIOS[scenario].game,
   gameCount: 1,
   round: 1,
-  phase: 'lobby',
+  phase: scenario === 'hub-party' ? 'hub' : 'lobby',
   phaseAt: Date.now(),
   members: fromParty ? ['host', 'guest'] : ['host'],
+  partyMembers: fromParty ? ['host', 'guest'] : [],
+  waitingAtHub: [],
   launch: null,
   guestName: '',
   hostFighter: 'max',
   guestFighter: null,
-  order: fromParty ? ['host', 'guest'] : ['host'],
+  order: scenario === 'hub-party' ? [] : fromParty ? ['host', 'guest'] : ['host'],
   hostName: HOST_NAME,
   guestLeft: false,
   fullApp: false,
@@ -153,6 +175,7 @@ let state: State = initial('fighter');
 const listeners = new Set<() => void>();
 
 export const isInviteRound = (s: State) => s.gameCount === 1 && s.round === 1;
+export const isHubInvite = (s: State) => s.scenario === 'hub-party' && isInviteRound(s);
 
 export function getState() {
   return state;
@@ -162,11 +185,16 @@ export function set(patch: Partial<State>) {
   listeners.forEach((l) => l());
 }
 export function go(step: Step, patch: Partial<State> = {}) {
-  if (state.phase !== 'lobby' || !isInviteRound(state)) return;
+  if (!isInviteRound(state)) return;
+  if (isHubInvite(state)) {
+    if (state.phase !== 'hub' || state.partyMembers.length === 2 || step === 'started') return;
+    if (step === 'joined' && !state.members.includes('guest')) return;
+    if (!SCENARIOS['hub-party'].steps.some((item) => item.step === step)) return;
+  } else if (state.phase !== 'lobby') return;
   set({ ...patch, step });
 }
 export function restart(scenario: ScenarioId = state.scenario, fromParty = state.fromParty) {
-  state = initial(scenario, state.run + 1, fromParty);
+  state = initial(scenario, state.run + 1, scenario !== 'hub-party' && fromParty);
   listeners.forEach((l) => l());
 }
 export function useStore(): State {
@@ -195,13 +223,17 @@ export const guestName = (s: State) => s.guestName.trim() || DEFAULT_GUEST_NAME;
 export const nameOf = (s: State, who: Who) => who === 'host' ? s.hostName : guestName(s);
 
 /** The link that goes out in the message. */
-export const inviteUrl = (s: State) => `weekend.com/join/${scenario(s).game === 'fighter' ? 'cc' : 'bingo'}-${ROOM_CODE.toLowerCase()}`;
+export const inviteUrl = (s: State) => s.scenario === 'hub-party'
+  ? `weekend.com/party/${ROOM_CODE.toLowerCase()}`
+  : `weekend.com/join/${scenario(s).game === 'fighter' ? 'cc' : 'bingo'}-${ROOM_CODE.toLowerCase()}`;
 
 /** The message body; the link goes on its own line so Messages unfurls it. */
-export const inviteText = (s: State) =>
-  scenario(s).game === 'fighter'
+export const inviteText = (s: State) => {
+  if (s.scenario === 'hub-party') return 'Join my party on Weekend! Let’s pick a game together.';
+  return scenario(s).game === 'fighter'
     ? `Think you can take me? 🥊 Fight me in Cerebral Combat on Weekend. Play on your phone or computer.`
     : `Saved you a seat at Bingo 🎉 Play with me on Weekend, on your phone or computer.`;
+};
 
 export const asset = (p: string) => `${import.meta.env.BASE_URL}assets/${p}`;
 
@@ -226,6 +258,7 @@ export interface BSeat {
 
 export function guestConn(s: State): SeatState | null {
   if (s.order.includes('guest')) return 'joined';
+  if (s.waitingAtHub.includes('guest')) return null;
   if (!isInviteRound(s)) return s.members.includes('guest') ? 'joining' : null;
   if (s.scenario === 'bingo-desktop' && s.step === 'join') return 'joining';
   if (s.scenario === 'bingo-phone' && s.step === 'setup') return 'joining';
@@ -235,7 +268,7 @@ export function guestConn(s: State): SeatState | null {
 
 export function bingoSeats(s: State): BSeat[] {
   const seats = partySeats(s);
-  if (!s.order.includes('host')) seats.push({ who: 'host', name: nameOf(s, 'host'), state: 'joining' });
+  if (s.members.includes('host') && !s.order.includes('host')) seats.push({ who: 'host', name: nameOf(s, 'host'), state: 'joining' });
   const g = guestConn(s);
   if (g && g !== 'joined') seats.push({ who: 'guest', name: nameOf(s, 'guest'), state: g });
   return seats;
@@ -243,6 +276,10 @@ export function bingoSeats(s: State): BSeat[] {
 
 export function partySeats(s: State, order = s.order): BSeat[] {
   return order.map((who, i) => ({ who, name: nameOf(s, who), state: 'joined', crown: i === 0, ready: i > 0 && s.ready.includes(who) }));
+}
+
+export function partyBarSeats(s: State, who: Who) {
+  return partySeats(s, s.partyMembers.includes(who) ? s.partyMembers : [who]);
 }
 
 export const roomHost = (s: State): Who | null => s.order[0] ?? null;
@@ -261,23 +298,63 @@ export function toggleReady(who: Who) {
 
 export const joiningCount = (s: State) => bingoSeats(s).filter((x) => x.state === 'joining').length;
 
-export function joinParty(who: Who, patch: Partial<State> = {}) {
+export function joinGame(who: Who, patch: Partial<State> = {}) {
   const st = getState();
   if (st.phase !== 'lobby') return;
   const order = st.order.includes(who) ? st.order : [...st.order, who];
-  const members = st.members.includes(who) ? st.members : [...st.members, who];
+  const firstJoin = !st.members.includes(who);
+  const members = firstJoin ? [...st.members, who] : st.members;
+  const partyMembers = firstJoin && members.length > 1 ? members : st.partyMembers;
   // Sam's Join moves the script on; Maya rejoining is a detour and doesn't.
   const step = isInviteRound(st) && who === 'guest' ? 'joined' : st.step;
-  set({ step, ...patch, order, members });
+  set({ step, ...patch, order, members, partyMembers });
 }
 
-export function leaveParty(who: Who, gameCount: number, run: number) {
+/** Guest acceptance opens the hub for both devices without seating anyone in a game. */
+export function joinHubParty() {
+  if (!isHubInvite(state) || state.phase !== 'hub' || state.step !== 'join') return;
+  set({ step: 'joined', members: ['host', 'guest'], partyMembers: ['host', 'guest'] });
+}
+
+export function sitOut(who: Who, gameCount: number, run: number) {
   const st = getState();
-  if (st.phase !== 'lobby' || st.game !== 'bingo' || st.gameCount !== gameCount || st.run !== run) return;
+  if (st.phase !== 'lobby' || st.game !== 'bingo' || st.gameCount !== gameCount || st.run !== run || !st.order.includes(who)) return;
   const order = st.order.filter((w) => w !== who);
   const ready = st.ready.filter((w) => w !== who);
   if (who === 'host' || !isInviteRound(st)) set({ order, ready });
   else set({ order, ready, guestLeft: true, step: st.scenario === 'bingo-phone' ? 'setup' : 'join' });
+}
+
+export function leaveParty(who: Who, run: number) {
+  if (state.run !== run || !state.partyMembers.includes(who)) return;
+  set({ partyMembers: state.partyMembers.filter((member) => member !== who) });
+}
+
+export function canAcceptPartyInvite(s: State) {
+  return s.partyMembers.length < 2 && s.phase !== 'returning' && s.phase !== 'launching';
+}
+
+/** An accepted party invite introduces the second simulated device if it hasn't already joined. */
+export function acceptPartyInvite(by: Who, run: number) {
+  const st = getState();
+  if (st.run !== run || isHubInvite(st) || !canAcceptPartyInvite(st)) return;
+  const friend: Who = by === 'host' ? 'guest' : 'host';
+  const partyMembers = [...new Set([...st.partyMembers, by, friend])];
+  if (st.members.includes(friend) || st.waitingAtHub.includes(friend)) {
+    set({ partyMembers });
+    return;
+  }
+  if (st.phase === 'hub') {
+    set({ partyMembers, waitingAtHub: [...st.waitingAtHub, friend] });
+    return;
+  }
+  const step = st.game === 'fighter' ? 'select' : 'joined';
+  set({
+    partyMembers,
+    members: [...st.members, friend],
+    order: [...st.order, friend],
+    ...(isInviteRound(st) && st.phase === 'lobby' && !reached(st, 'joined') ? { step } : {}),
+  });
 }
 
 export function startBingo(by: Who) {
@@ -307,9 +384,21 @@ export function endGame(by: Who) {
   set({ phase: 'returning', phaseAt: Date.now(), ended: { by, from: phase } });
 }
 
+export function canLaunchGame(s: State) {
+  return s.phase === 'hub' && (!isHubInvite(s) || (s.step === 'joined' && s.partyMembers.length === 2));
+}
+
 export function launchGame(game: GameId, by: Who) {
-  if (state.phase !== 'hub' || !state.members.includes(by)) return;
-  set({ phase: 'launching', phaseAt: Date.now(), launch: { game, by } });
+  const { members, partyMembers, waitingAtHub } = state;
+  if (!canLaunchGame(state) || (!members.includes(by) && !waitingAtHub.includes(by))) return;
+  const launching = partyMembers.includes(by) ? partyMembers : [by];
+  set({
+    phase: 'launching',
+    phaseAt: Date.now(),
+    launch: { game, by },
+    members: launching,
+    waitingAtHub: [...members, ...waitingAtHub].filter((who) => !launching.includes(who)),
+  });
 }
 
 export function finishLaunch(game: GameId) {
@@ -318,6 +407,7 @@ export function finishLaunch(game: GameId) {
   set({
     game,
     gameCount: state.gameCount + 1,
+    step: isHubInvite(state) ? 'started' : state.step,
     order: [launch.by, ...members.filter((who) => who !== launch.by)],
     ready: [],
     round: 1,

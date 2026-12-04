@@ -4,6 +4,8 @@ A real-time testbed for experimenting with mobile-to-TV game connection patterns
 
 Explore the [party presence prototype](https://paperworkstud.io/mobile-app-lab/party-presence/) for three desktop party layouts, player profiles, and the Bingo launch flow. Its buildless source lives in `sites/party-presence/` and ships alongside the existing GitHub Pages prototypes.
 
+Run `npm run dev:party-voting` to explore four-player game launch voting in a separate desktop hub. [Party voting setup](sites/party-voting/README.md)
+
 ## 🎮 Features
 
 - **TV Screen (1920x1080)**: Game hub interface with keyboard navigation

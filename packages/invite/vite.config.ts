@@ -16,6 +16,7 @@ const httpsConfig =
 // /<base>/ and this prototype at /<base>/invite/ in one artifact.
 const pagesOutDir = process.env.PAGES_OUT_DIR;
 const hubDir = path.resolve(__dirname, '../../sites/party-presence/dist');
+const votingDir = path.resolve(__dirname, '../../sites/party-voting/dist');
 
 function partyHub(): Plugin {
   let buildDir: string;
@@ -38,6 +39,9 @@ function partyHub(): Plugin {
     },
     writeBundle() {
       fs.cpSync(hubDir, buildDir, { recursive: true });
+      if (pagesOutDir) {
+        fs.cpSync(votingDir, path.resolve(buildDir, '../party-voting'), { recursive: true });
+      }
     },
   };
 }

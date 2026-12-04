@@ -13,6 +13,7 @@
     "dev:preroll": "cd packages/preroll && npm run dev",
     "dev:funnel": "cd packages/funnel && npm run dev",
     "dev:invite": "cd packages/invite && npm run dev",
+    "dev:party-voting": "node sites/party-voting/server.mjs",
     "dev:tv": "cd packages/tv && npm run dev",
     "dev:mobile": "cd packages/mobile && npm run dev",
     "dev:server": "cd packages/server && npm run dev",

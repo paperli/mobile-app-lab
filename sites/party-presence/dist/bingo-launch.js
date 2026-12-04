@@ -49,19 +49,20 @@
     currentId = nextCurrentId;
     const selected = playerSelect.value;
     const others = players.filter(p=>p.id!==currentId);
-    playerSelect.innerHTML = others.map(p=>`<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</option>`).join('');
-    if(others.some(p=>p.id===selected))playerSelect.value=selected;
-    button.disabled = !['idle','lobby'].includes(phase) || !others.length;
-    playerSelect.disabled = !['idle','lobby'].includes(phase) || !others.length;
-    button.title = others.length ? 'Mock a party member launching Bingo' : 'Add another party member to try the launch';
+    const launchers=others.length?others:players;
+    playerSelect.innerHTML = launchers.map(p=>`<option value="${escapeHTML(p.id)}">${p.id===currentId?'You':escapeHTML(p.name)}</option>`).join('');
+    if(launchers.some(p=>p.id===selected))playerSelect.value=selected;
+    button.disabled = !['idle','lobby'].includes(phase) || !launchers.length;
+    playerSelect.disabled = button.disabled;
+    button.title = others.length ? 'Mock a party member launching Bingo' : 'Launch Bingo as yourself';
   }
   function setPhase(value) {
     phase=value;
     overlay.dataset.phase=value;
     document.body.dataset.gameLaunch=value;
     hub.dataset.gameLaunch=value;
-    button.disabled=!['idle','lobby'].includes(value) || !players.some(p=>p.id!==currentId);
-    playerSelect.disabled=!['idle','lobby'].includes(value);
+    button.disabled=!['idle','lobby'].includes(value) || !players.length;
+    playerSelect.disabled=button.disabled;
     button.querySelector('.launch-button-label').textContent=value==='idle'?'Launch Bingo':value==='lobby'?'Relaunch':'Launching…';
     backButton.disabled=value==='idle';
     backButton.textContent=['idle','lobby'].includes(value)?'Back to hub':'Cancel launch';
@@ -320,6 +321,7 @@
     if(document.documentElement.dataset.managed)return;
     if(!hub.contains(event.target) && !event.target.closest('.mock-launch-controls'))return;
     if(event.key==='Escape' && phase!=='idle'){
+      if(document.querySelector('dialog[open], .kit-menu:not([hidden]), .inv-pop.is-open, .inv-scrim.is-open'))return;
       event.preventDefault();event.stopImmediatePropagation();backToHub();
     }
   },true);

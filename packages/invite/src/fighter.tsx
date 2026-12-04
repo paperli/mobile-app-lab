@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import ROSTER from './fighters.json';
 import { DEFAULT_GUEST_NAME, HOST_NAME, ROOM_CODE, asset, type BSeat, type Who } from './store';
-import { TopBar } from './bingo';
+import { TopBar, type PartyControls } from './bingo';
 import './fighter-continuation.css';
 
 export interface Fighter {
@@ -163,6 +163,10 @@ export type HostPhase = 'waiting' | 'invited' | 'picking' | 'ready';
  */
 export function PartyOverlay({
   seats,
+  partyActive,
+  onLeave,
+  onAcceptInvite,
+  onInvite,
   me = 'host',
   shown,
   onToggle,
@@ -175,14 +179,15 @@ export function PartyOverlay({
   shown: boolean;
   onToggle: () => void;
   onExit?: () => void;
+  onInvite?: () => void;
   screen?: 'phone' | 'tv';
   onScreen?: () => void;
-}) {
+} & PartyControls) {
   return (
     <div className={`cc-party ${shown ? 'is-shown' : ''}`}>
       <div className="cc-party-glass" aria-hidden="true" />
       <div className="cc-party-bar" {...(shown ? {} : { inert: '' })}>
-        <TopBar seats={seats} me={me} compact onExit={onExit} game={CC_GAME} screen={screen} onScreen={onScreen} />
+        <TopBar seats={seats} me={me} partyActive={partyActive} onLeave={onLeave} onAcceptInvite={onAcceptInvite} onInvite={onInvite} compact onExit={onExit} game={CC_GAME} screen={screen} onScreen={onScreen} />
       </div>
       <button type="button" className="cc-party-tab" aria-expanded={shown} aria-label={shown ? 'Hide party bar' : 'Show party bar'} onClick={onToggle}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -258,6 +263,10 @@ export function CCPhoneLobby({
   onShare,
   shareHint,
   seats,
+  partySeats,
+  partyActive,
+  onLeave,
+  onAcceptInvite,
   onExit,
   onSoloStart,
 }: {
@@ -269,11 +278,12 @@ export function CCPhoneLobby({
   onShare?: () => void;
   shareHint?: boolean;
   seats: BSeat[];
+  partySeats: BSeat[];
   /** ✕ → Exit for everyone. */
   onExit?: () => void;
   /** Start the round against the bot from a solo party. */
   onSoloStart?: () => void;
-}) {
+} & PartyControls) {
   const mine = fighter(me) ?? DEFAULT_FIGHTER;
   const [barShown, setBarShown] = useState(true);
   // Tap-to-toggle: taps on controls, the bar itself and its dialogs don't count.
@@ -296,7 +306,7 @@ export function CCPhoneLobby({
         : phase === 'picking'
           ? 'The match begins when both fighters are locked in.'
           : 'Locked in. Get ready…';
-  const overlay = <PartyOverlay seats={seats} me={who} shown={barShown} onToggle={() => setBarShown((v) => !v)} onExit={onExit} screen={screen} onScreen={flip} />;
+  const overlay = <PartyOverlay seats={partySeats} me={who} partyActive={partyActive} onLeave={onLeave} onAcceptInvite={onAcceptInvite} onInvite={onShare} shown={barShown} onToggle={() => setBarShown((v) => !v)} onExit={onExit} screen={screen} onScreen={flip} />;
   if (!desk && screen === 'tv')
     return (
       <CCRemoteLobby phase={phase} onShare={onShare} shareHint={shareHint} onSoloStart={onSoloStart} onTap={tapToggle}>
@@ -305,7 +315,7 @@ export function CCPhoneLobby({
     );
   return (
     <div className={`cc cc-phone ${desk ? 'cc-desktop-lobby' : ''} ${onShare ? '' : 'cc-party-lobby'}`} onClick={tapToggle}>
-      {desk && <TopBar seats={seats} me={who} desk onExit={onExit} game={CC_GAME} />}
+      {desk && <TopBar seats={partySeats} me={who} partyActive={partyActive} onLeave={onLeave} onAcceptInvite={onAcceptInvite} onInvite={onShare} desk onExit={onExit} game={CC_GAME} />}
       <header className="cc-top">
         <span className="cc-top-text">
           <span className="cc-eyebrow">
@@ -438,6 +448,10 @@ export function CCWebSelect({
   onPick,
   onLock,
   seats,
+  partySeats,
+  partyActive,
+  onLeave,
+  onAcceptInvite,
   onExit,
   me = 'guest',
   desk = true,
@@ -449,8 +463,8 @@ export function CCWebSelect({
   locked: boolean;
   onPick: (id: string) => void;
   onLock: () => void;
-  /** The party, for the Weekend top bar across the top of the page. */
   seats: BSeat[];
+  partySeats: BSeat[];
   /** ✕ → Exit for everyone. */
   onExit?: () => void;
   me?: Who;
@@ -458,7 +472,7 @@ export function CCWebSelect({
   /** Show the message from the original share-link challenge. */
   challenge?: boolean;
   round?: number;
-}) {
+} & PartyControls) {
   const hostF = fighter(host) ?? DEFAULT_FIGHTER;
   const mine = fighter(pick);
   const opponent = seats.find((seat) => seat.who !== me)?.name ?? HOST_NAME;
@@ -477,7 +491,7 @@ export function CCWebSelect({
     onPick(others[Math.floor(Math.random() * others.length)].id);
   };
   const bg = mine ?? hostF;
-  const bar = <TopBar seats={seats} me={me} desk={desk} compact={!desk} onExit={onExit} game={CC_GAME} screen={screen} onScreen={desk ? undefined : flip} />;
+  const bar = <TopBar seats={partySeats} me={me} partyActive={partyActive} onLeave={onLeave} onAcceptInvite={onAcceptInvite} desk={desk} compact={!desk} onExit={onExit} game={CC_GAME} screen={screen} onScreen={desk ? undefined : flip} />;
   if (!desk && screen === 'tv') {
     return (
       <CCRemoteLobby phase={locked ? 'ready' : 'picking'} picker>

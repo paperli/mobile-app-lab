@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { SeatDot } from "./bingo";
 import { characterOf, setProfile, useProfiles } from "./party-modals";
-import { asset, finishLaunch, launchGame, set, type BSeat, type State, type Who } from "./store";
+import { acceptPartyInvite, asset, finishLaunch, launchGame, leaveParty, set, type BSeat, type State, type Who } from "./store";
 
 export const RETURN_MS = 2600;
 export const REDUCED_RETURN_MS = 1600;
@@ -24,6 +24,7 @@ export function BackToHub({
   by,
   me,
   seats,
+  partyActive = true,
   desk,
   landscape,
   children,
@@ -35,6 +36,7 @@ export function BackToHub({
   /** Whose device this is. */
   me: Who;
   seats: BSeat[];
+  partyActive?: boolean;
   desk?: boolean;
   landscape?: boolean;
   /** The game screen, dimmed underneath while the return screen plays. */
@@ -70,7 +72,7 @@ export function BackToHub({
       {/* The hub loads hidden behind the message, then takes over before the message fades,
           so the game never flashes back between the two. */}
       <div className={`hr-under ${phase === "in" ? "is-pre" : ""}`}>
-        {hub ?? <HubHome me={me} seats={seats} desk={desk} />}
+        {hub ?? <HubHome me={me} seats={seats} desk={desk} partyActive={partyActive} />}
       </div>
       {phase !== "hub" && (
         <div
@@ -125,10 +127,12 @@ function HubHome({
   me,
   seats,
   desk,
+  partyActive,
 }: {
   me: Who;
   seats: BSeat[];
   desk?: boolean;
+  partyActive: boolean;
 }) {
   const mine = seats.find((x) => x.who === me);
   const party = [
@@ -137,7 +141,7 @@ function HubHome({
   ]
     .filter(Boolean)
     .map((x) => x!.name);
-  const src = `${HUB_URL}?embed=${desk ? "desk" : "phone"}&layout=topbar&party=${encodeURIComponent(party.join(","))}`;
+  const src = `${HUB_URL}?embed=${desk ? "desk" : "phone"}&layout=topbar&partyActive=${Number(partyActive)}&party=${encodeURIComponent(party.join(","))}`;
   return (
     <div className={`hr-hub ${desk ? "is-desk" : ""}`}>
       <iframe className="hr-frame" src={src} title="Weekend hub" />
@@ -149,11 +153,21 @@ const hubOrigin = new URL(HUB_URL, location.href).origin;
 const defaultCharacter = { host: "ays-04", guest: "ays-05" };
 
 /** Each device gets its own hub view. The stage owns the party and the game it launches. */
-export function PartyHub({ me, seats, desk, launch }: {
+export function PartyHub({
+  me, seats, desk, launch, partyActive, canJoinParty, localLaunch, run,
+  inviteFlow = false, canLaunch = true, onInvite,
+}: {
   me: Who;
   seats: BSeat[];
   desk: boolean;
   launch: State["launch"];
+  partyActive: boolean;
+  canJoinParty: boolean;
+  localLaunch: boolean;
+  run: number;
+  inviteFlow?: boolean;
+  canLaunch?: boolean;
+  onInvite?: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const profiles = useProfiles();
@@ -162,28 +176,31 @@ export function PartyHub({ me, seats, desk, launch }: {
     name,
     character: profiles[who]?.character ?? defaultCharacter[who],
   })));
-  const initialParty = useRef(partyData);
-  const src = `${HUB_URL}?embed=${desk ? "desk" : "phone"}&layout=topbar&managed=1&party=${encodeURIComponent(initialParty.current)}`;
+  const initial = useRef({ partyData, partyActive, canJoinParty, localLaunch, canLaunch });
+  const src = `${HUB_URL}?embed=${desk ? "desk" : "phone"}&layout=topbar&managed=1&party=${encodeURIComponent(initial.current.partyData)}&partyActive=${Number(initial.current.partyActive)}&canJoinParty=${Number(initial.current.canJoinParty)}&localLaunch=${Number(initial.current.localLaunch)}&inviteFlow=${Number(inviteFlow)}&canLaunch=${Number(initial.current.canLaunch)}`;
   const actorIndex = launch ? ordered.findIndex((seat) => seat.who === launch.by) : -1;
 
   const syncParty = () => {
     const target = frame.current?.contentWindow;
-    target?.postMessage({ type: "weekend:sync-party", party: JSON.parse(partyData) }, hubOrigin);
+    target?.postMessage({ type: "weekend:sync-party", party: JSON.parse(partyData), partyActive, canJoinParty, localLaunch, canLaunch }, hubOrigin);
     if (launch && actorIndex >= 0) {
       target?.postMessage({ type: "weekend:play-launch", game: launch.game, actorIndex }, hubOrigin);
     }
   };
 
-  useEffect(syncParty, [partyData, launch, actorIndex]);
+  useEffect(syncParty, [partyData, partyActive, canJoinParty, localLaunch, canLaunch, launch, actorIndex]);
 
   useLayoutEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.origin !== hubOrigin || event.source !== frame.current?.contentWindow) return;
       const data = event.data;
       if (!data || typeof data !== "object") return;
+      if (inviteFlow && data.type === "weekend:hub-invite") onInvite?.();
+      if (data.type === "weekend:hub-leave-party") leaveParty(me, run);
+      if (data.type === "weekend:hub-join-party") acceptPartyInvite(me, run);
       if (data.game === "bingo" || data.game === "fighter") {
-        if (data.type === "weekend:hub-launch") launchGame(data.game, me);
-        if (data.type === "weekend:launch-finished") finishLaunch(data.game);
+        if (!localLaunch && data.type === "weekend:hub-launch") launchGame(data.game, me);
+        if (!localLaunch && data.type === "weekend:launch-finished") finishLaunch(data.game);
       }
       if (data.type === "weekend:hub-profile" && typeof data.name === "string" && typeof data.character === "string") {
         const name = data.name.trim().slice(0, 24);
@@ -194,7 +211,7 @@ export function PartyHub({ me, seats, desk, launch }: {
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [me]);
+  }, [me, localLaunch, run, inviteFlow, onInvite]);
 
   return (
     <div className={`hr-hub ${desk ? "is-desk" : ""}`}>

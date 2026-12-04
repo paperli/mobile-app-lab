@@ -7,7 +7,8 @@ name: Deploy Hub Demo to Pages
 # funnel (packages/funnel) at /funnel/, the invite-link flows (packages/invite)
 # at /invite/, and the buildless party-presence exploration
 # (sites/party-presence) at /party-presence/ (desktop hub) and
-# /party-presence/phone.html (phone hub).
+# /party-presence/phone.html (phone hub), and /party-voting/ for the desktop
+# party game voting exploration.
 # Requires Settings → Pages → Source = "GitHub Actions".
 
 on:
@@ -22,6 +23,7 @@ on:
       - 'packages/ui-weekend/**'
       - 'packages/shared/**'
       - 'sites/party-presence/**'
+      - 'sites/party-voting/**'
       - '.github/workflows/deploy-hub-demo.yml'
   workflow_dispatch:
 
@@ -46,7 +48,7 @@ jobs:
       - run: npm ci
       # Shared package compiles to dist and must be built before the TV app.
       # build:pages chains shared -> tv demo -> onboarding -> preroll -> funnel -> invite;
-      # the invite build also copies the party-presence hub into the TV demo's output.
+      # the invite build also copies both party explorations into the TV demo's output.
       - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v3
         with:

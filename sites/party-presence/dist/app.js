@@ -38,7 +38,7 @@ const direction = {
   sidebar:{title:'The whole crew, always in view.',copy:'Your people, with an invitation for a friend. Find your account actions in the menu beside your name.'},
   line:{title:'Everyone has a place.',copy:'A circle for every friend, with your account anchored on the right. Hover your profile to peek inside.'},
   bar:{title:'A shared place, right from the top.',copy:'A solid header gives your people and the Weekend logo a place of their own. The game artwork starts below.'},
-  topbar:{title:'One bar, in the hub and every game.',copy:'The Weekend top bar from our games, in its hub state: the logo on the left, then your mic and your party. The mic’s ring follows your input volume (simulated here), growing as you talk. Tap the circles for everyone in the party, Invite to Party, Edit Profile and Get Support.'}
+  topbar:{title:'One bar, in the hub and every game.',copy:'The Weekend top bar from our games, in its hub state: the logo on the left, then your badge and party controls. When you’re in a party, the mic’s ring follows your input volume (simulated here), growing as you talk. Tap the circles for everyone in the party, Invite to Party, Edit Profile and Get Support.'}
 };
 const DEFAULT_LAYOUT = 'sidebar';
 const resolveLayout = layout => Object.prototype.hasOwnProperty.call(direction,layout) ? layout : DEFAULT_LAYOUT;
@@ -79,8 +79,12 @@ const initialParams = new URLSearchParams(location.search);
 const initialLayout = initialParams.get('layout');
 const state = {
   layout:resolveLayout(initialLayout),
-  players:fakePlayers.slice(0,4).map(p=>({...p})),
+  players:[{...fakePlayers[0]}],
   current:{...fakePlayers[0]},
+  partyActive:false,
+  canJoinParty:initialParams.get('canJoinParty')==='1',
+  canLaunch:initialParams.get('canLaunch')==='1',
+  localLaunch:initialParams.get('localLaunch')==='1',
   signedIn:true,
   sidebarCollapsed:true,
   partyIcon:resolvePartyIcon(initialParams.get('icon')),
@@ -93,9 +97,10 @@ const state = {
 /* Embed mode, used by the invite-link prototype when a game ends and everyone
    lands back on the hub: ?embed=desk shows only the desktop hub, ?embed=phone
    only the phone hub, with no exploration chrome. ?party=Maya,Sam seats that
-   party (the first name is you). */
+   party (the first name is you). partyActive=0 keeps just your profile. */
 const EMBED=['desk','phone'].includes(initialParams.get('embed'))?initialParams.get('embed'):null;
 const MANAGED=Boolean(EMBED && initialParams.get('managed')==='1' && window.parent!==window);
+const INVITE_FLOW=MANAGED && initialParams.get('inviteFlow')==='1';
 if(EMBED)document.documentElement.dataset.embed=EMBED;
 if(MANAGED)document.documentElement.dataset.managed='true';
 const bingoGame=games.find(game=>game.id==='bingo');
@@ -121,7 +126,7 @@ function readParty(value) {
   }
   return value.split(',').map(name=>({name}));
 }
-function syncPartyProfiles(profiles) {
+function syncPartyProfiles(profiles,partyActive=true) {
   const players=profiles.filter(profile=>typeof profile?.name==='string' && profile.name.trim())
     .slice(0,fakePlayers.length)
     .map((profile,i)=>({
@@ -129,15 +134,18 @@ function syncPartyProfiles(profiles) {
       name:profile.name.trim().slice(0,24),
       character:avatarBank.has(profile.character)?profile.character:fakePlayers[i].character
     }));
-  if(!players.length || (players.length===state.players.length && players.every((player,i)=>{
+  if(!players.length)return false;
+  const roster=partyActive?players:players.slice(0,1);
+  if(partyActive===state.partyActive && roster.length===state.players.length && roster.every((player,i)=>{
     const previous=state.players[i];
     return player.id===previous.id && player.name===previous.name && player.character===previous.character;
-  })))return false;
-  state.players=players;
-  state.current={...state.players[0]};
+  }))return false;
+  state.partyActive=partyActive;
+  state.players=roster;
+  state.current={...roster[0]};
   return true;
 }
-syncPartyProfiles(readParty(initialParams.get('party')));
+syncPartyProfiles(readParty(initialParams.get('party')),initialParams.get('partyActive')!=='0');
 let managedLaunching=false;
 let toastTimer, joinTimer, newestTimer, menuCloseTimer;
 let pinnedMenu = null;
@@ -156,8 +164,9 @@ function avatarButton(player,index=0) {
   return `<button class="avatar-button ${state.newest===player.id?'new-member':''}" data-edit="${player.id}" aria-label="View ${escapeHTML(player.name)}’s player profile">${portrait(player.character,index*1.1)}<span class="avatar-tooltip">${escapeHTML(player.name)}</span></button>`;
 }
 function accountMenuHTML() {
-  const inParty = state.players.some(p=>p.id==='ken');
-  return `<div class="account-menu" id="account-options" role="menu" aria-label="Account options" ${state.menu==='account'?'':'hidden'}><button class="menu-item" role="menuitem" data-action="manage-account">${icon('person')}Manage Account</button><button class="menu-item" role="menuitem" data-action="${inParty?'leave-party':'rejoin'}">${icon(inParty?'leave':'plus')}${inParty?'Leave Party':'Join Party'}</button><button class="menu-item danger" role="menuitem" data-action="sign-out">${icon('signout')}Sign Out</button></div>`;
+  const invite=state.players.length<6?`<button class="menu-item" role="menuitem" data-action="invite">${icon('plus')}Invite to Party</button>`:'';
+  const leave=state.partyActive?`<button class="menu-item" role="menuitem" data-action="leave-party">${icon('leave')}Leave Party</button>`:'';
+  return `<div class="account-menu" id="account-options" role="menu" aria-label="Account options" ${state.menu==='account'?'':'hidden'}><button class="menu-item" role="menuitem" data-action="manage-account">${icon('person')}Manage Account</button>${invite}${leave}<button class="menu-item danger" role="menuitem" data-action="sign-out">${icon('signout')}Sign Out</button></div>`;
 }
 function accountHTML() {
   if (!state.signedIn) return `<button class="signed-out-button" data-action="sign-in">Sign in</button>`;
@@ -172,20 +181,24 @@ function memberHTML(player) {
   const profile=`<button class="sidebar-member" data-edit="${player.id}" aria-label="View ${escapeHTML(player.name)}’s player profile">${portrait(player.character,fakePlayers.findIndex(p=>p.id===player.id)*1.1)}<span class="member-name">${escapeHTML(player.name)}${self?' <span class="current-player-label">(you)</span>':''}</span></button>`;
   return `<div class="sidebar-member-row ${self?'self':''} ${state.newest===player.id?'new-member':''}" ${self?'data-menu-wrap="account"':''}>${profile}${self?`<button class="member-actions account-trigger" aria-label="More actions" aria-haspopup="menu" aria-controls="account-options" aria-expanded="${state.menu==='account'}" data-action="toggle-account">${icon('more',20)}</button>${accountMenuHTML()}`:''}</div>`;
 }
+function soloInviteHTML() {
+  return state.signedIn && state.players.length===1 ? window.PartyTopBar.inviteButtonHTML() : '';
+}
 function renderSidebar() {
   const panel=$('#party-sidebar');
   panel.hidden=state.layout!=='sidebar';
   if(panel.hidden){panel.innerHTML='';return;}
   const collapsed=state.sidebarCollapsed;
   panel.dataset.collapsed=String(collapsed);
-  const currentIsIn=state.players.some(p=>p.id==='ken');
-  const recoveryLabel=state.signedIn?'Join party':'Sign in';
-  const recovery=currentIsIn?'':collapsed
-    ?`<button class="sidebar-rejoin sidebar-recovery avatar-button" data-action="${state.signedIn?'rejoin':'sign-in'}" aria-label="${recoveryLabel}" title="${recoveryLabel}">${icon(state.signedIn?'plus':'person',20)}</button>`
-    :`<button class="sidebar-rejoin join-back" data-action="${state.signedIn?'rejoin':'sign-in'}">${icon('plus',14)}${recoveryLabel}</button>`;
-  const heading=`<div class="sidebar-heading">${collapsed?'':`<div class="sidebar-title-lockup"><img class="party-title-icon" src="${partyTitleIconURL()}" alt="" width="30" height="30"><h2 class="sidebar-party-title">Your party</h2></div>`}<button class="sidebar-toggle" id="sidebar-toggle" data-action="toggle-sidebar" aria-label="${collapsed?'Expand sidebar':'Collapse sidebar'}" title="${collapsed?'Expand sidebar':'Collapse sidebar'}" aria-expanded="${!collapsed}" aria-controls="sidebar-content">${icon(collapsed?'expand':'collapse',18)}</button></div>`;
-  const invite=!collapsed && state.players.length<6?`<button class="invite-slot" data-action="invite"><span>${icon('plus')}</span><span>Invite to Party</span></button>`:'';
-  panel.innerHTML=`${heading}<div class="sidebar-content" id="sidebar-content"><div class="sidebar-members">${state.players.map(memberHTML).join('')}${recovery}${invite}</div></div>`;
+  const recovery=state.signedIn?'':collapsed
+    ?`<button class="sidebar-rejoin sidebar-recovery avatar-button" data-action="sign-in" aria-label="Sign in" title="Sign in">${icon('person',20)}</button>`
+    :`<button class="sidebar-rejoin join-back" data-action="sign-in">${icon('person',14)}Sign in</button>`;
+  const heading=`<div class="sidebar-heading">${collapsed?'':`<div class="sidebar-title-lockup"><img class="party-title-icon" src="${partyTitleIconURL()}" alt="" width="30" height="30"><h2 class="sidebar-party-title">${state.partyActive?'Your party':'No party'}</h2></div>`}<button class="sidebar-toggle" id="sidebar-toggle" data-action="toggle-sidebar" aria-label="${collapsed?'Expand sidebar':'Collapse sidebar'}" title="${collapsed?'Expand sidebar':'Collapse sidebar'}" aria-expanded="${!collapsed}" aria-controls="sidebar-content">${icon(collapsed?'expand':'collapse',18)}</button></div>`;
+  const invite=collapsed ? soloInviteHTML() : state.signedIn && state.players.length<6
+    ? `<button class="invite-slot" data-action="invite"><span>${icon('plus')}</span><span>Invite to Party</span></button>`
+    : '';
+  const members=state.signedIn?state.players.map(memberHTML).join(''):'';
+  panel.innerHTML=`${heading}<div class="sidebar-content" id="sidebar-content"><div class="sidebar-members">${members}${recovery}${invite}</div></div>`;
 }
 function toggleSidebar() {
   setMenu(null);
@@ -194,28 +207,31 @@ function toggleSidebar() {
   bindHoverMenus();
   $('#sidebar-toggle')?.focus();
 }
+function topBarHTML(key,desk,extra={}) {
+  return window.PartyTopBar.markup({
+    key,desk,players:state.players,current:state.current,signedIn:state.signedIn,partyActive:state.partyActive,
+    mic:state.mic,menuOpen:state.menu===`party-${key}`,portrait,...extra
+  });
+}
 function renderParty() {
-  const currentIsIn=state.players.some(p=>p.id==='ken');
-  const friends=state.players.filter(p=>p.id!=='ken');
+  const friends=state.players.filter(p=>p.id!==state.current.id);
   let partyHTML='';
   if(state.layout==='topbar'){
-    partyHTML=window.PartyTopBar.markup({key:'desk',desk:true,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu==='party-desk',portrait});
+    partyHTML=topBarHTML('desk',true);
   } else if(state.layout!=='sidebar'){
-    partyHTML=`<div class="party-row">${friends.map(avatarButton).join('')}</div>`;
-    if(!currentIsIn && state.signedIn)partyHTML+=`<button class="join-back" data-action="rejoin">${icon('plus',14)}Join party</button>`;
-    partyHTML+=accountHTML();
+    partyHTML=`<div class="party-row">${soloInviteHTML()}${friends.map(avatarButton).join('')}</div>${accountHTML()}`;
   }
   $('#header-party').hidden=state.layout==='sidebar';
   $('#header-party').innerHTML=partyHTML;
   // The phone hub always wears the top bar, whatever the desktop layout.
   const phoneParty=$('#phone-bar-party');
-  if(phoneParty)phoneParty.innerHTML=window.PartyTopBar.markup({key:'phone',desk:false,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu==='party-phone',portrait});
+  if(phoneParty)phoneParty.innerHTML=topBarHTML('phone',false);
   renderSidebar();
-  $('#hero-player-note').textContent=state.players.length?`${state.players.length} friends. One game night.`:'Your next game night starts here.';
-  $('#demo-count').textContent=`${state.players.length} / 6`;
-  const canAdd=canAddPlayer();
-  $('#add-player').disabled=!canAdd;
-  $('#add-player').innerHTML=canAdd?icon('plus')+'Add player':icon('check')+(state.players.length>=6?'Party’s full':'Everyone’s here');
+  $('#hero-player-note').textContent=friends.length?`${state.players.length} players. One game night.`:'Your next game night starts here.';
+  $('#demo-count').textContent=state.partyActive?`${state.players.length} / 6`:'No party';
+  $('#add-player').disabled=!nextInvitee();
+  $('#remove-player').disabled=!friends.length;
+  window.PartyTopBar.voice(state.partyActive && state.mic);
   bindHoverMenus();
   window.PartyLaunchDemo?.sync(state.players,state.current.id);
   window.PartyBingoLobby?.refresh?.();
@@ -279,21 +295,22 @@ function changeHero(game) {
     b.setAttribute('aria-pressed',String(b.dataset.game===game));
   });
 }
-function showToast(message) {
+function showToast(message,{showInEmbed=false}={}) {
   clearTimeout(toastTimer);
   const toast=$('#toast');
   (modal.open?modal:document.body).append(toast);
   toast.textContent=message;
-  $('#toast').classList.add('visible');
-  toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3100);
+  toast.classList.toggle('visible-in-embed',showInEmbed);
+  toast.classList.add('visible');
+  toastTimer=setTimeout(()=>toast.classList.remove('visible'),3100);
 }
-function canAddPlayer() {
-  return state.players.length<6 && fakePlayers.some(p=>p.id!=='ken' && !state.players.some(joined=>joined.id===p.id));
+function nextInvitee() {
+  return state.signedIn && state.players.length<6 && fakePlayers.find(p=>!state.players.some(joined=>joined.id===p.id));
 }
 function addPlayer() {
-  if(state.players.length>=6)return;
-  const next=fakePlayers.find(p=>p.id!=='ken' && !state.players.some(joined=>joined.id===p.id));
-  if(!next){showToast('Your friends are here. Join the party from your account.');return}
+  const next=nextInvitee();
+  if(!next)return;
+  state.partyActive=true;
   state.players.push({...next});
   state.newest=next.id;
   setMenu(null);
@@ -306,12 +323,24 @@ function addPlayer() {
   joinTimer=setTimeout(()=>announcement.classList.remove('visible'),3500);
   newestTimer=setTimeout(()=>{state.newest=null;document.querySelectorAll('.new-member').forEach(n=>n.classList.remove('new-member'))},2000);
 }
-function resetParty() {
-  state.players=fakePlayers.slice(0,4).map(p=>({...p}));
-  state.current={...fakePlayers[0]};state.signedIn=true;state.newest=null;setMenu(null);
-  $('#join-announcement').classList.remove('visible');
+function clearJoinAnnouncement() {
   clearTimeout(joinTimer);clearTimeout(newestTimer);
-  renderParty();showToast('The original crew is back.');
+  state.newest=null;
+  $('#join-announcement').classList.remove('visible');
+}
+function removePlayer() {
+  if(state.players.length<=1)return;
+  const player=state.players.pop();
+  clearJoinAnnouncement();
+  setMenu(null);
+  renderParty();
+  showToast(`${player.name} left the party.`);
+}
+function resetParty() {
+  state.current={...fakePlayers[0]};
+  state.signedIn=true;
+  state.mic=true;
+  leaveParty();
 }
 /* Dialogs started from the phone hub open inside the phone, not over the page. */
 /* Input modality: Safari doesn't focus a button on click, so when a popover or modal
@@ -338,19 +367,25 @@ function openModal(html,{className='',returnFocus=null}={}) {
   if(!modal.open || returnFocus){
     modalReturnFocus=returnFocus ? $(returnFocus) : document.activeElement;
     const source=modalReturnFocus;
-    modalReturnSelector=source?.dataset.edit ? `[data-edit="${source.dataset.edit}"]` : source?.closest('[data-menu-wrap="account"]') ? '.account-trigger' : null;
+    modalReturnSelector=returnFocus || (source?.dataset.edit ? `[data-edit="${source.dataset.edit}"]` : source?.closest('[data-menu-wrap="account"]') ? '.account-trigger' : null);
   }
   setMenu(null);
   modal.classList.toggle('party-icon-picker',className==='party-icon-picker');
   modal.classList.toggle('player-profile-sheet',className==='player-profile-sheet');
   modal.classList.toggle('avatar-bank-editor',className==='avatar-bank-editor');
   modal.classList.toggle('avatar-catalog',className==='avatar-catalog');
+  const partyConfirm=className==='party-confirm-dialog';
+  modal.classList.toggle('party-confirm-dialog',partyConfirm);
+  if(partyConfirm){
+    modal.setAttribute('role','alertdialog');
+    modal.setAttribute('aria-describedby','leave-party-description');
+  }
   $('#modal-content').innerHTML=html;
   if(!modal.open){
     const frame=frameFor();
     if(frame){
       const scrim=document.createElement('div');
-      scrim.className='phone-modal-scrim';
+      scrim.className=partyConfirm?'phone-modal-scrim party-confirm-scrim':'phone-modal-scrim';
       scrim.addEventListener('click',closeModal);
       frame.append(scrim,modal);
       modal.classList.add('in-phone');
@@ -374,7 +409,9 @@ function closeModal() {
     modal.previousElementSibling?.classList.contains('phone-modal-scrim') && modal.previousElementSibling.remove();
     document.body.append(modal);
   }
-  modal.classList.remove('party-icon-picker','player-profile-sheet','avatar-bank-editor','avatar-catalog');
+  modal.classList.remove('party-icon-picker','player-profile-sheet','avatar-bank-editor','avatar-catalog','party-confirm-dialog');
+  modal.removeAttribute('role');
+  modal.removeAttribute('aria-describedby');
   if(wasIconPicker){
     const url=new URL(location.href);
     url.searchParams.delete('icons');
@@ -435,26 +472,55 @@ function chooseCharacter(character) {
   const preview=$('#profile-preview .portrait');
   if(preview)preview.outerHTML=portrait(character);
 }
-function confirmAction(kind) {
-  const isLeave=kind==='leave-party';
-  const title=isLeave?'Leave party?':'Sign out of Weekend?';
-  const copy=isLeave?'You’ll leave this party and stay signed in. You can join again anytime.':'You’ll leave this party and return to the signed-out hub. Your friends can keep playing.';
-  openModal(`<div class="modal-body">${modalHeading(title)}<p class="modal-copy">${copy}</p><div class="modal-buttons"><button class="modal-secondary" data-action="close-modal" ${isLeave?'id="cancel-leave-party" autofocus':''}>${isLeave?'Cancel':'Stay here'}</button><button class="modal-primary destructive" data-action="${isLeave?'confirm-leave':'confirm-signout'}">${isLeave?'Leave Party':'Sign Out'}</button></div>${isLeave?'':'<p class="modal-fine-print">This is a local prototype. No real account is changed.</p>'}</div>`);
-  if(isLeave)$('#cancel-leave-party')?.focus();
+function confirmLeaveParty(trigger) {
+  const bar=trigger.closest('.kit-more')?.querySelector('.kit-party-toggle')?.dataset.bar;
+  const returnFocus=bar?`.kit-party-toggle[data-bar="${bar}"]`:null;
+  openModal(`<div class="party-confirm">
+    <div class="party-confirm__surface">
+      <div class="party-confirm__heading">
+        <h2 class="party-confirm__title" id="modal-title">Leave party?</h2>
+        <button type="button" class="party-confirm__close" data-action="close-modal" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="party-confirm__divider" aria-hidden="true"></div>
+      <p class="party-confirm__description" id="leave-party-description">You’ll leave this party and stay signed in.</p>
+      <footer class="party-confirm__actions">
+        <button type="button" class="party-confirm__button" data-variant="secondary" data-action="close-modal" id="cancel-leave-party" autofocus>Cancel</button>
+        <button type="button" class="party-confirm__button" data-variant="danger" data-action="confirm-leave">Leave Party</button>
+      </footer>
+    </div>
+  </div>`,{className:'party-confirm-dialog',returnFocus});
+  $('#cancel-leave-party')?.focus({preventScroll:true});
+}
+function confirmSignOut() {
+  openModal(`<div class="modal-body">
+    ${modalHeading('Sign out of Weekend?')}
+    <p class="modal-copy">You’ll return to the signed-out hub.</p>
+    <div class="modal-buttons">
+      <button class="modal-secondary" data-action="close-modal">Stay here</button>
+      <button class="modal-primary destructive" data-action="confirm-signout">Sign Out</button>
+    </div>
+    <p class="modal-fine-print">This is a local prototype. No real account is changed.</p>
+  </div>`);
 }
 function leaveParty(signOut=false) {
-  state.players=state.players.filter(p=>p.id!=='ken');
+  if(MANAGED && state.partyActive)window.parent.postMessage({type:'weekend:hub-leave-party'},location.origin);
+  const wasActive=state.partyActive;
+  state.partyActive=false;
+  state.players=[{...state.current}];
   if(signOut)state.signedIn=false;
-  state.menu=null;renderParty();closeModal();
-  showToast(signOut?'Signed out in this prototype.':'You left the party. The fun goes on.');
+  clearJoinAnnouncement();
+  setMenu(null);
+  renderParty();
+  if(modal.open)closeModal();
+  if(signOut || wasActive)showToast(signOut?'Signed out in this prototype.':'You left the party.');
 }
-function rejoin() {
-  if(!state.signedIn)state.signedIn=true;
-  if(!state.players.some(p=>p.id==='ken')) {
-    if(state.players.length>=6){showToast('This party is full. Reset the party to try again.');return}
-    state.players.unshift({...state.current});
-  }
-  state.menu=null;renderParty();showToast('Welcome back to the party.');
+function signIn() {
+  state.signedIn=true;
+  setMenu(null);
+  renderParty();
+  showToast('Welcome back.');
 }
 /** Invite: the game invite's share content, contextual to where it was pressed
     (share sheet in the phone hub, popover under the button on desktop). */
@@ -463,7 +529,18 @@ function invite(trigger) {
   window.PartyGameTiles?.close();
   if(modal.open)closeModal();
   // From the phone menu, the sheet opens from the party button the menu belonged to.
-  const anchor=trigger?.closest('.kit-menu') ? trigger.closest('.kit-more')?.querySelector('.kit-party-toggle') : trigger;
+  const anchor=trigger?.closest('.kit-menu')
+    ? trigger.closest('.kit-more')?.querySelector('.kit-party-toggle')
+    : trigger?.closest('.account-menu') ? trigger.closest('[data-menu-wrap]')?.querySelector('.account-trigger') : trigger;
+  if(INVITE_FLOW && state.canJoinParty){
+    anchor?.focus({preventScroll:true});
+    $('#toast').classList.remove('visible');
+    window.parent.postMessage({type:'weekend:hub-invite'},location.origin);
+    return;
+  }
+  const simulateJoin=MANAGED
+    ? (state.canJoinParty?()=>window.parent.postMessage({type:'weekend:hub-join-party'},location.origin):null)
+    : (nextInvitee()?addPlayer:null);
   window.PartyInviteShare.open({
     hostName:state.current.name,
     url:partyInviteURL(),
@@ -471,6 +548,7 @@ function invite(trigger) {
     image:`assets/hero-${state.game}.webp`,
     copy:copyInvite,
     share:shareParty,
+    simulateJoin,
     toast:showToast
   },anchor);
 }
@@ -525,19 +603,27 @@ function previewPartyIcon(id) {
 }
 function previewGame(id) {
   const game=games.find(g=>g.id===id)||games[0];
-  openModal(`<div class="modal-body">${modalHeading(game.name)}<img class="modal-game-art" src="${game.tile || `assets/tile-${game.id}.webp`}" alt="${game.name}"><p class="modal-copy">${game.meta}. Your party of ${state.players.length} is here for game night.</p><div class="modal-game-actions">${['jeopardy','song-quiz','wheel-of-fortune'].includes(id)?`<button class="modal-primary" data-feature-game="${id}">Feature on the hub</button>`:''}<button class="modal-secondary" data-action="close-modal">Keep exploring</button></div><p class="modal-fine-print">Game preview only. This exploration is all about the party.</p></div>`);
+  const partyCopy=state.partyActive?` Your party of ${state.players.length} is here for game night.`:'';
+  openModal(`<div class="modal-body">${modalHeading(game.name)}<img class="modal-game-art" src="${game.tile || `assets/tile-${game.id}.webp`}" alt="${game.name}"><p class="modal-copy">${game.meta}.${partyCopy}</p><div class="modal-game-actions">${['jeopardy','song-quiz','wheel-of-fortune'].includes(id)?`<button class="modal-primary" data-feature-game="${id}">Feature on the hub</button>`:''}<button class="modal-secondary" data-action="close-modal">Keep exploring</button></div><p class="modal-fine-print">Game preview only. This exploration is all about the party.</p></div>`);
 }
 
 function playGame(id) {
   if(MANAGED && partyGames.some(game=>game.id===id)){
-    if(!managedLaunching)window.parent.postMessage({type:'weekend:hub-launch',game:id},location.origin);
-    return;
+    if(INVITE_FLOW && !state.canLaunch){
+      showToast('Invite a friend to start a game.',{showInEmbed:true});
+      return;
+    }
+    if(!state.localLaunch){
+      if(!managedLaunching)window.parent.postMessage({type:'weekend:hub-launch',game:id},location.origin);
+      return;
+    }
   }
   if(id==='bingo' && window.PartyLaunchDemo)return window.PartyLaunchDemo.launchSelf();
   return previewGame(id);
 }
 
 function toggleMic() {
+  if(!state.partyActive)return;
   state.mic=!state.mic;
   window.PartyTopBar.setMic(state.mic);
   window.PartyTopBar.voice(state.mic);
@@ -551,12 +637,11 @@ const actions={
   'toggle-account':()=>toggleMenu('account'),
   'toggle-sidebar':toggleSidebar,
   'manage-account':()=>editPlayer('ken',{account:true}),
-  'leave-party':()=>confirmAction('leave-party'),
-  'sign-out':()=>confirmAction('sign-out'),
-  'sign-in':rejoin,
+  'leave-party':confirmLeaveParty,
+  'sign-out':confirmSignOut,
+  'sign-in':signIn,
   'confirm-leave':()=>leaveParty(),
   'confirm-signout':()=>leaveParty(true),
-  'rejoin':rejoin,
   'close-modal':closeModal,
   'save-profile':saveProfile,
   'restore-party-icon':()=>previewPartyIcon(DEFAULT_PARTY_ICON),
@@ -596,7 +681,7 @@ document.addEventListener('keydown',e=>{
     if(wasOpen==='account')$('.account-trigger')?.focus();
     if(wasOpen?.startsWith('party-'))$(`.kit-party-toggle[data-bar="${wasOpen.slice(6)}"]`)?.focus();
   }
-  if(state.layout==='topbar' && window.PartyTopBar.isMicShortcut(e) && !e.target.closest('input,textarea')){e.preventDefault();toggleMic();return;}
+  if(state.partyActive && state.layout==='topbar' && window.PartyTopBar.isMicShortcut(e) && !e.target.closest('input,textarea')){e.preventDefault();toggleMic();return;}
   const partyButton=e.target.closest('.kit-party-toggle');
   if(e.key==='ArrowDown' && partyButton){e.preventDefault();setMenu(`party-${partyButton.dataset.bar}`,{focus:true});}
   if(e.key==='ArrowDown' && e.target.closest('.account-trigger')){e.preventDefault();setMenu('account',{focus:true});}
@@ -604,10 +689,11 @@ document.addEventListener('keydown',e=>{
   if(menu && ['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
     e.preventDefault();const items=[...menu.querySelectorAll('[role="menuitem"]')];const i=items.indexOf(e.target);
     const next=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:items.length-1))%items.length;
-    items[next].focus();
+    items[next]?.focus();
   }
 });
 $('#add-player').addEventListener('click',addPlayer);
+$('#remove-player').addEventListener('click',removePlayer);
 $('#reset-party').addEventListener('click',resetParty);
 $('#shine-toggle').addEventListener('click',()=>{
   state.shine=!state.shine;
@@ -637,7 +723,6 @@ if($('#phone-games')){
 }
 $('#party-games').innerHTML=[games[5],games[3],games[6],games[7],games[8],games[9]].map(gameTile).join('');
 setLayout(state.layout);
-window.PartyTopBar.voice(state.mic);
 if(new URLSearchParams(location.search).get('code')===PARTY_CODE)showToast('Welcome to the party exploration.');
 if(initialParams.get('icons')==='compare')partyIconComparison();
 
@@ -648,17 +733,20 @@ window.PartyPrototype={
   playGame,
   dismissOverlays:()=>{window.PartyGameTiles?.close();setMenu(null);if(modal.open)closeModal();},
   /** The top bar's right side (mic, party, desktop Invite) for an in-game bar. */
-  topBarHTML:(key,desk,extra={})=>window.PartyTopBar.markup({key,desk,players:state.players,current:state.current,signedIn:state.signedIn,mic:state.mic,menuOpen:state.menu===`party-${key}`,portrait,...extra}),
+  topBarHTML,
   toast:showToast
 };
 
 if(MANAGED)window.addEventListener('message',event=>{
   if(event.source!==window.parent || event.origin!==location.origin)return;
   if(event.data?.type==='weekend:sync-party' && Array.isArray(event.data.party)){
-    if(syncPartyProfiles(event.data.party))renderParty();
+    state.canJoinParty=event.data.canJoinParty===true;
+    if(typeof event.data.localLaunch==='boolean')state.localLaunch=event.data.localLaunch;
+    if(typeof event.data.canLaunch==='boolean')state.canLaunch=event.data.canLaunch;
+    if(syncPartyProfiles(event.data.party,event.data.partyActive))renderParty();
     return;
   }
-  if(event.data?.type!=='weekend:play-launch' || managedLaunching)return;
+  if(event.data?.type!=='weekend:play-launch' || state.localLaunch || managedLaunching)return;
   const {game:id,actorIndex}=event.data;
   const game=partyGames.find(game=>game.id===id);
   const actor=Number.isInteger(actorIndex)?state.players[actorIndex]:null;

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Vote to launch a game with your Weekend party.">
+    <title>Party Voting · Weekend</title>
+    <link rel="icon" href="../party-presence/assets/weekend-logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../party-presence/styles.css">
+    <link rel="stylesheet" href="../party-presence/top-bar.css">
+    <link rel="stylesheet" href="../party-presence/party-confirm.css">
+    <link rel="stylesheet" href="./hub.css">
+    <link rel="stylesheet" href="./launch.css">
+    <link rel="stylesheet" href="./voting.css">
+    <script src="../party-presence/avatar-bank.js" defer></script>
+    <script src="../party-presence/top-bar.js" defer></script>
+    <script src="./config.js" defer></script>
+    <script src="./app.js" type="module"></script>
+  </head>
+  <body>
+    <header class="voting-header" id="voting-header">
+      <div class="voting-header-inner">
+        <img class="voting-logo" src="../party-presence/assets/weekend-logo.svg" alt="Weekend" width="118" height="30">
+        <div class="voting-party" id="voting-party"></div>
+      </div>
+    </header>
+
+    <main class="voting-main" id="voting-main" aria-label="Weekend game hub"></main>
+    <section id="voting-launch" aria-label="Game launch" hidden></section>
+    <div class="voting-tile-tips" id="voting-tile-tips" hidden></div>
+    <div class="voting-edge voting-edge-top" id="voting-edge-top" aria-label="Votes above" hidden></div>
+    <div class="voting-edge voting-edge-bottom" id="voting-edge-bottom" aria-label="Votes below" hidden></div>
+    <div class="voting-cursor" id="voting-cursor" aria-hidden="true" hidden>
+      <span class="voting-cursor-chip" id="voting-cursor-chip"></span>
+      <svg class="voting-cursor-hand" viewBox="0 0 32 40" width="32" height="40" fill="none">
+        <path d="M5 2h14v6l5.2 3.5c1.1.7 2 1.8 2.5 3l3.1 6.6a2.8 2.8 0 0 1-4.9 2.7l-2.8-4.3-.8 14a3.1 3.1 0 0 1-6.2 0v-9a3 3 0 0 1-5.7-1.2v-1.9a2.7 2.7 0 0 1-5 .7l-1.5-4.6a7 7 0 0 1 .8-6.1L5 8z" fill="#f3f4f1" stroke="#130b24" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M5 7h14M15.1 24.5V20m-5.7 1.7v-2.8" stroke="#130b24" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="voting-sr-only" id="voting-announcement" role="status" aria-live="polite" aria-atomic="true"></div>
+    <dialog class="voting-dialog" id="voting-dialog" aria-labelledby="voting-dialog-title"></dialog>
+  </body>
+</html>

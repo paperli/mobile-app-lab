@@ -364,10 +364,18 @@ export type BarMode = 'lobby' | 'game' | 'hub';
  * which open a menu listing every player plus Invite to Party, Edit Profile,
  * Get Support and Leave Party. Desktop adds the game logo after ✕ / ‹, a hover tooltip
  * with the mic shortcut, and a dashed invite circle left of the party (tooltip:
- * Invite to Party). Phones invite from the party menu only.
+ * Invite to Party). Every bar shows the circle when it has one player badge.
  */
+export type PartyControls = {
+  partyActive: boolean;
+  onLeave?: () => void;
+  onAcceptInvite?: () => void;
+};
+
 export function TopBar({
   seats,
+  partyActive,
+  onAcceptInvite,
   me,
   onInvite,
   onExit,
@@ -389,8 +397,6 @@ export function TopBar({
   onInvite?: () => void;
   onExit?: () => void;
   onBack?: () => void;
-  /** Leave Party from the party menu (Bingo: the same as Sit Out). */
-  onLeave?: () => void;
   desk?: boolean;
   mode?: BarMode;
   /** Only the current game host can return everyone to the lobby during a round. */
@@ -412,7 +418,7 @@ export function TopBar({
    */
   screen?: 'phone' | 'tv';
   onScreen?: () => void;
-}) {
+} & PartyControls) {
   const [menu, setMenu] = useState(menuOpen);
   const [mic, setMic] = useState(micOn);
   const [confirm, setConfirm] = useState(false);
@@ -421,7 +427,9 @@ export function TopBar({
   const [sheet, setSheet] = useState<PartySheet>(null);
   const edited = useProfiles();
   // Names and avatars follow Edit Profile.
-  seats = seats.map((x) => (edited[x.who]?.name ? { ...x, name: edited[x.who]!.name! } : x));
+  seats = seats
+    .filter((seat) => partyActive || seat.who === me)
+    .map((seat) => ({ ...seat, name: edited[seat.who]?.name ?? seat.name }));
   const asModal = (x: BSeat): ModalPlayer => ({ who: x.who, name: x.name, color: x.color ?? colorOf(x.who), character: edited[x.who]?.character });
   useEffect(() => {
     if (!note) return;
@@ -442,9 +450,9 @@ export function TopBar({
     document.addEventListener('pointerdown', down);
     return () => document.removeEventListener('pointerdown', down);
   }, [menu, menuOpen]);
-  useEffect(() => (mic ? voiceSim() : undefined), [mic]);
+  useEffect(() => (partyActive && mic ? voiceSim() : undefined), [partyActive, mic]);
   useEffect(() => {
-    if (!hotkey) return;
+    if (!partyActive || !hotkey) return;
     const k = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'm' || !e.shiftKey || !(IS_MAC ? e.metaKey : e.ctrlKey)) return;
       e.preventDefault();
@@ -452,8 +460,10 @@ export function TopBar({
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [hotkey]);
+  }, [hotkey, partyActive]);
   const joined = seats.filter((x) => x.state === 'joined');
+  const myName = seats.find((seat) => seat.who === me)?.name ?? 'You';
+  const partyLabel = partyActive ? `Party: ${joined.length} ${joined.length === 1 ? 'player' : 'players'}` : 'No party';
   // Only the host's phone has the share flow in this prototype; elsewhere Invite copies the link.
   const invite = onInvite ?? (() => setSheet({ kind: 'invite' }));
   const pick = (fn: () => void) => () => {
@@ -487,6 +497,14 @@ export function TopBar({
     </>
   ) : undefined;
 
+  const showInviteButton = joined.length === 1 || (desk && partyActive && seats.length < MAX_SEATS);
+  const inviteButton = showInviteButton && (
+    <button type="button" className="kit-invite-dot" aria-label="Invite to Party" onClick={pick(invite)}>
+      <Svg d={Icon.invite} size={compact ? 16 : 18} />
+      <span className="kit-tip" role="tooltip">Invite to Party</span>
+    </button>
+  );
+
   return (
     <>
       <header className={`kit-bar ${desk ? 'is-desk' : ''} ${compact ? 'is-compact' : ''} is-${mode}`}>
@@ -495,20 +513,13 @@ export function TopBar({
           {desk && mode !== 'hub' && <img className="kit-bar-logo" src={game.logo} alt={game.name} />}
         </div>
         <div className="kit-bar-end">
-          <KitCircle label="Mic" pressed={mic} className={`kit-mic ${mic ? 'is-on' : 'is-off'}`} onPress={() => setMic((m) => !m)} tip={micTip}>
+          {partyActive && <KitCircle label="Mic" pressed={mic} className={`kit-mic ${mic ? 'is-on' : 'is-off'}`} onPress={() => setMic((m) => !m)} tip={micTip}>
             <Svg d={mic ? Icon.headset : <>{Icon.headset}{Icon.slash}</>} size={compact ? 18 : 22} />
-          </KitCircle>
+          </KitCircle>}
           <div className="kit-more" ref={moreRef}>
             {desk ? (
-              <div className="kit-party is-split" role="group" aria-label={`Party: ${joined.length} ${joined.length === 1 ? 'player' : 'players'}`}>
-                {seats.length < MAX_SEATS && (
-                  <button type="button" className="kit-invite-dot" aria-label="Invite to Party" onClick={invite}>
-                    <Svg d={Icon.invite} size={compact ? 16 : 18} />
-                    <span className="kit-tip" role="tooltip">
-                      Invite to Party
-                    </span>
-                  </button>
-                )}
+              <div className="kit-party is-split" role="group" aria-label={partyLabel}>
+                {inviteButton}
                 <PlayerStack
                   seats={seats}
                   me={me}
@@ -520,31 +531,34 @@ export function TopBar({
                 />
               </div>
             ) : (
-              <button
-                type="button"
-                className="kit-party"
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                aria-label={`Party: ${joined.length} ${joined.length === 1 ? 'player' : 'players'}`}
-                onClick={() => setMenu((m) => !m)}
-              >
-                <PlayerStack seats={seats} me={me} size={compact ? 28 : 36} />
-                <MoreDots />
-              </button>
+              <>
+                {inviteButton}
+                <button
+                  type="button"
+                  className="kit-party"
+                  aria-haspopup="menu"
+                  aria-expanded={menu}
+                  aria-label={partyActive ? partyLabel : `${myName} (you): party menu`}
+                  onClick={() => setMenu((m) => !m)}
+                >
+                  <PlayerStack seats={seats} me={me} size={compact ? 28 : 36} />
+                  <MoreDots />
+                </button>
+              </>
             )}
             {menu && (
               <>
-                <div className="kit-menu" role="menu" aria-label="Party">
+                <div className="kit-menu" role="menu" aria-label={partyLabel}>
                   <ul className="kit-menu-players">
                     {seats.map((x) => (
                       <li key={x.who} className={x.state !== 'joined' ? 'is-pending' : ''}>
-                        <button type="button" role="menuitem" aria-label={`${x.name}${x.who === me ? ' (you)' : ''}, ${statusOf(x)}: view profile`} onClick={pick(() => setSheet({ kind: 'profile', who: x.who }))}>
+                        <button type="button" role="menuitem" aria-label={`${x.name}${x.who === me ? ' (you)' : ''}${partyActive ? `, ${statusOf(x)}` : ''}: view profile`} onClick={pick(() => setSheet({ kind: 'profile', who: x.who }))}>
                           <SeatDot name={x.name} who={x.who} size={32} color={x.color} />
                           <b>
                             {x.name}
                             {x.who === me && <i> (you)</i>}
                           </b>
-                          <small className={x.ready ? 'is-ready' : ''}>{statusOf(x)}</small>
+                          {partyActive && <small className={x.ready ? 'is-ready' : ''}>{statusOf(x)}</small>}
                         </button>
                       </li>
                     ))}
@@ -565,10 +579,14 @@ export function TopBar({
                       {screen === 'tv' ? 'Play on this phone' : 'I’m on TV'}
                     </button>
                   )}
-                  <hr />
-                  <button type="button" role="menuitem" className="is-danger" onClick={pick(() => setSheet({ kind: 'leave' }))}>
-                    <Svg d={Icon.leave} size={20} /> Leave Party
-                  </button>
+                  {partyActive && onLeave && (
+                    <>
+                      <hr />
+                      <button type="button" role="menuitem" className="is-danger" onClick={pick(() => setSheet({ kind: 'leave' }))}>
+                        <Svg d={Icon.leave} size={20} /> Leave Party
+                      </button>
+                    </>
+                  )}
                 </div>
               </>
             )}
@@ -604,22 +622,25 @@ export function TopBar({
             />
           );
         })()}
-      {sheet?.kind === 'leave' && (
+      {sheet?.kind === 'leave' && partyActive && onLeave && (
         <LeaveParty
           onClose={() => setSheet(null)}
           onLeave={() => {
             setSheet(null);
-            if (onLeave) onLeave();
-            else setNote('You left the party. The fun goes on.');
+            onLeave();
           }}
         />
       )}
       {sheet?.kind === 'invite' && (
         <InviteToParty
           desk={desk}
-          host={seats.find((y) => y.who === me)?.name ?? 'Your friend'}
+          host={myName}
           image={asset(game.name === 'Cerebral Combat' ? 'img/cc/lobby-bg.webp' : 'img/bingo/tile.jpg')}
           onClose={() => setSheet(null)}
+          onAccept={onAcceptInvite && (() => {
+            setSheet(null);
+            onAcceptInvite();
+          })}
           onDone={(msg) => {
             setSheet(null);
             setNote(msg);
@@ -843,28 +864,33 @@ function SeatChip({ seat, me }: { seat: BSeat; me: Who }) {
 export function BingoPhoneLobby({
   me,
   seats,
+  partySeats,
+  partyActive,
+  onAcceptInvite,
   started,
   onInvite,
   inviteHint,
   onStart,
   startHint,
   onLeave,
+  onSitOut,
   onExit,
   onReady,
   readyHint,
 }: {
   me: Who;
   seats: BSeat[];
+  partySeats: BSeat[];
   started: boolean;
   onInvite?: () => void;
   inviteHint?: boolean;
   onStart: () => void;
   startHint?: boolean;
-  onLeave: () => void;
+  onSitOut: () => void;
   onExit: () => void;
   onReady: () => void;
   readyHint?: boolean;
-}) {
+} & PartyControls) {
   const [cards, setCards] = useState(1);
   // Whose screen this phone plays on. 'tv': the game moves to the TV and this
   // phone becomes Bingo's controller (crucible-game-bingo apps/controller, LobbyController).
@@ -877,7 +903,7 @@ export function BingoPhoneLobby({
     <div className="bg-phone">
       <JoinToast seats={seats} me={me} />
       {started && <StartingBar />}
-      <TopBar seats={seats} me={me} onInvite={onInvite} onExit={onExit} onLeave={started ? undefined : onLeave} screen={screen} onScreen={flip} />
+      <TopBar seats={partySeats} me={me} partyActive={partyActive} onAcceptInvite={onAcceptInvite} onInvite={onInvite} onExit={onExit} onLeave={onLeave} screen={screen} onScreen={flip} />
       {screen === 'tv' ? (
         <BingoRemote
           name={seats.find((x) => x.who === me)?.name ?? 'You'}
@@ -945,7 +971,7 @@ export function BingoPhoneLobby({
         </>
       )}
 
-      <Dock me={me} seats={seats} started={started} onStart={onStart} onLeave={onLeave} onReady={onReady} readyHint={readyHint} startHint={startHint} />
+      <Dock me={me} seats={seats} started={started} onStart={onStart} onLeave={onSitOut} onReady={onReady} readyHint={readyHint} startHint={startHint} />
     </div>
   );
 }
@@ -1153,9 +1179,13 @@ export function BingoJoinPage({
 export function BingoDesktopLobby({
   me,
   seats,
+  partySeats,
+  partyActive,
+  onAcceptInvite,
   started,
   onStart,
   onLeave,
+  onSitOut,
   onExit,
   onReady,
   readyHint,
@@ -1163,14 +1193,15 @@ export function BingoDesktopLobby({
 }: {
   me: Who;
   seats: BSeat[];
+  partySeats: BSeat[];
   started: boolean;
   onStart: () => void;
-  onLeave: () => void;
+  onSitOut: () => void;
   onExit: () => void;
   onReady: () => void;
   readyHint?: boolean;
   startHint?: boolean;
-}) {
+} & PartyControls) {
   const [cards, setCards] = useState(1);
   const open = MAX_SEATS - seats.length;
   const mine = seats.find((x) => x.who === me)!;
@@ -1178,7 +1209,7 @@ export function BingoDesktopLobby({
     <div className="bgd">
       <img className="bgd-bg" src={asset('img/bingo/stage-set-clear.webp')} alt="" />
       {started && <StartingBar />}
-      <TopBar seats={seats} me={me} onExit={onExit} onLeave={started ? undefined : onLeave} desk />
+      <TopBar seats={partySeats} me={me} partyActive={partyActive} onAcceptInvite={onAcceptInvite} onExit={onExit} onLeave={onLeave} desk />
       <div className="bgd-body">
         <section className="bgd-me" aria-label="Your seat">
           <p className="bgd-eyebrow">You’re playing as</p>
@@ -1200,7 +1231,7 @@ export function BingoDesktopLobby({
               +
             </button>
           </div>
-          <Dock me={me} seats={seats} started={started} onStart={onStart} onLeave={onLeave} onReady={onReady} readyHint={readyHint} startHint={startHint} />
+          <Dock me={me} seats={seats} started={started} onStart={onStart} onLeave={onSitOut} onReady={onReady} readyHint={readyHint} startHint={startHint} />
         </section>
         <section className="bgd-roster" aria-label="Players">
           <h2>{open === 1 ? '1 seat open' : `${open} seats open`}</h2>

@@ -47,6 +47,7 @@
       close({restore:false});
       if(kind==='copy')ctx.copy();
       else if(kind==='native')ctx.share();
+      else if(kind==='simulate-join')ctx.simulateJoin();
       else ctx.toast(b.dataset.label);
     };
     el.addEventListener('click',onClick);
@@ -72,7 +73,7 @@
         <button data-share="app" data-label="Opening WhatsApp…"><span class="inv-app" style="background:#25d366;font:700 24px Arial">W</span>WhatsApp</button>
         <button data-share="native"><span class="inv-app is-more">•••</span>More</button>
       </div>
-      <div class="inv-actions"><button data-share="copy">Copy Link ${svg(ICON.copy)}</button><span>Room code <b>${esc(ctx.code)}</b></span></div>
+      <div class="inv-actions"><button data-share="copy">Copy Link ${svg(ICON.copy)}</button><span>Room code <b>${esc(ctx.code)}</b></span>${ctx.simulateJoin?'<button data-share="simulate-join">Simulate invite acceptance</button>':''}</div>
     </div>`;
     el.addEventListener('click',e=>{if(e.target===el)close();});
     host.append(el);
@@ -96,7 +97,8 @@
         <button data-share="app" data-label="Opening Mail…">${svg(ICON.mail)}Mail</button>
         <button data-share="native">${svg(ICON.share)}More</button>
       </div>
-      <p class="inv-code">Or join at <a class="inv-url" href="https://weekend.com/party" target="_blank" rel="noopener">weekend.com/party</a> with code <b>${esc(ctx.code)}</b></p>`;
+      <p class="inv-code">Or join at <a class="inv-url" href="https://weekend.com/party" target="_blank" rel="noopener">weekend.com/party</a> with code <b>${esc(ctx.code)}</b></p>
+      ${ctx.simulateJoin?'<div class="inv-targets inv-simulation"><button data-share="simulate-join">Simulate invite acceptance</button></div>':''}`;
     host.append(el);
     // Anchor under the trigger, right-aligned to it, kept inside the hub.
     const h=host.getBoundingClientRect(), t=trigger.getBoundingClientRect();
@@ -111,7 +113,7 @@
     el.querySelector('.inv-copy').focus({preventScroll:true});
   }
 
-  /** ctx: {hostName, url, code, image, copy(), share(), toast(msg)} */
+  /** ctx: {hostName, url, code, image, copy(), share(), simulateJoin?(), toast(msg)} */
   function open(ctx,trigger) {
     const wasSame=active && active.trigger===trigger;
     close({restore:false});

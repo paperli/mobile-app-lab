@@ -1,6 +1,6 @@
 /* The Weekend top bar, from the invite-link prototype (packages/invite TopBar),
-   in its hub state: the Weekend logo on the left; on the right the mic toggle
-   and the party's stacked portraits. On desktop each portrait shows the
+   in its hub state: the Weekend logo on the left; on the right your badge and,
+   while in a party, the mic toggle and any other players’ stacked portraits. On desktop each portrait shows the
    player's name on hover and opens their profile on click; your own circle
    (with the ⋯ badge) opens the party menu; on the phone the whole stack opens the menu. */
 (() => {
@@ -53,27 +53,33 @@
     }).join('');
   }
 
-  /** ctx: {key, desk, players, current, signedIn, mic, menuOpen, portrait(character, delay), screen}.
+  function inviteButtonHTML() {
+    return `<button type="button" class="kit-invite-dot" data-action="invite" aria-label="Invite to Party">${svg(ICON.invite,18)}<span class="kit-tip" role="tooltip">Invite to Party</span></button>`;
+  }
+
+  /** ctx: {key, desk, players, current, signedIn, partyActive, mic, menuOpen, portrait(character, delay), screen}.
       screen ('phone' | 'tv'): a phone in a game gets the quiet Play on the TV / on this
       phone switch in its menu. Never passed on desktop or the hub.
-      Desktop puts Invite on the bar (icon-only when narrow); the phone keeps it in the menu. */
+      Desktop puts Invite on the bar while there is room. The phone shows it beside a single badge. */
   function markup(ctx) {
-    const {key='desk',desk=true,players,current,signedIn,mic,menuOpen,portrait,screen} = ctx;
+    const {key='desk',desk=true,current,signedIn,partyActive=true,mic,menuOpen,portrait,screen} = ctx;
     if(!signedIn) return `<button class="signed-out-button" data-action="sign-in">Sign in</button>`;
+    const players = partyActive ? ctx.players : [current];
     const currentIsIn = players.some(p=>p.id===current.id);
     const count = players.length===1?'1 player':`${players.length} players`;
     const menuId = `party-options-${key}`;
     const rows = players.map((p,i)=>`<li><button class="kit-menu-player" role="menuitem" data-edit="${esc(p.id)}">${portrait(p.character,i*1.1)}<b>${esc(p.name)}${p.id===current.id?' <i>(you)</i>':''}</b></button></li>`).join('');
-    const join = currentIsIn ? '' : `<button class="join-back" data-action="rejoin">Join party</button>`;
     const inviteItem = players.length>=6 ? '' : `<button class="kit-menu-item" role="menuitem" data-action="invite">${svg(ICON.invite,20)}Invite to Party</button>`;
+    const showInvite = desk ? players.length<6 : players.length===1 && currentIsIn;
+    const inviteButton = showInvite ? inviteButtonHTML() : '';
     const dots = `<svg viewBox="0 0 12 4" width="10" height="4" aria-hidden="true">${ICON.dots}</svg>`;
     const trigger = desk
-      ? `<div class="kit-party is-split" role="group" aria-label="Party: ${count}">
-          ${players.length>=6?'':`<button class="kit-invite-dot" data-action="invite" aria-label="Invite to Party">${svg(ICON.invite,18)}<span class="kit-tip" role="tooltip">Invite to Party</span></button>`}
+      ? `<div class="kit-party is-split" role="group" aria-label="${partyActive?`Party: ${count}`:'Your player badge'}">
+          ${inviteButton}
           <span class="kit-stack">${stackHTML(players,current,portrait,true,key,menuOpen)}</span>
           ${currentIsIn?'':`<button class="kit-party-more kit-party-toggle" data-action="toggle-party" data-bar="${key}" aria-haspopup="menu" aria-controls="${menuId}" aria-expanded="${menuOpen}" aria-label="Party menu">${dots}</button>`}
         </div>`
-      : `<button class="kit-party kit-party-toggle" data-action="toggle-party" data-bar="${key}" aria-haspopup="menu" aria-controls="${menuId}" aria-expanded="${menuOpen}" aria-label="Party: ${count}">
+      : `<button class="kit-party kit-party-toggle" data-action="toggle-party" data-bar="${key}" aria-haspopup="menu" aria-controls="${menuId}" aria-expanded="${menuOpen}" aria-label="${partyActive?`Party: ${count}`:`${esc(current.name)} (you): party menu`}">
           <span class="kit-stack" aria-hidden="true">${stackHTML(players,current,portrait)}</span>
           <span class="kit-party-more" aria-hidden="true">${dots}</span>
         </button>`;
@@ -86,10 +92,10 @@
           ${currentIsIn?`<button class="kit-menu-item" role="menuitem" data-profile-edit="${esc(current.id)}">${svg(ICON.profile,20)}Edit Profile</button>`:''}
           <button class="kit-menu-item" role="menuitem" data-action="get-support">${svg(ICON.help,20)}Get Support</button>
           ${!desk && screen ? `<button class="kit-menu-item" role="menuitem" data-action="switch-screen">${svg(screen==='tv'?ICON.phone:ICON.tv,20)}${screen==='tv'?'Play on this phone':'I’m on TV'}</button>` : ''}
-          ${currentIsIn?`<hr><button class="kit-menu-item is-danger" role="menuitem" data-action="leave-party">${svg(ICON.leave,20)}Leave Party</button>`:''}
+          ${partyActive && currentIsIn?`<hr><button class="kit-menu-item is-danger" role="menuitem" data-action="leave-party">${svg(ICON.leave,20)}Leave Party</button>`:''}
         </div>
       </div>` : '';
-    return `<div class="kit-bar-end" data-menu-wrap="party-${key}">${join}${micHTML(mic,desk)}${party}</div>`;
+    return `<div class="kit-bar-end" data-menu-wrap="party-${key}">${partyActive?micHTML(mic,desk):''}${desk?'':inviteButton}${party}</div>`;
   }
 
   /** Swap the mic button in place so the rest of the bar (and an open menu) stays put. */
@@ -128,5 +134,5 @@
 
   const isMicShortcut = e => e.key.toLowerCase()==='m' && e.shiftKey && (IS_MAC ? e.metaKey : e.ctrlKey);
 
-  window.PartyTopBar = Object.freeze({markup,setMic,isMicShortcut,voice});
+  window.PartyTopBar = Object.freeze({markup,inviteButtonHTML,setMic,isMicShortcut,voice});
 })();

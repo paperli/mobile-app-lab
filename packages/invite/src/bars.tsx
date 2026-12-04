@@ -13,6 +13,7 @@ const PAIR: BSeat[] = [
   { who: 'host', name: 'Maya', state: 'joined', crown: true },
   { who: 'guest', name: 'Sam', state: 'joined', ready: true },
 ];
+const SOLO = [PAIR[0]];
 /** A bigger party for the stacking rules (you are Maya, always rightmost). */
 const BIG: BSeat[] = [
   PAIR[0],
@@ -24,9 +25,12 @@ const BIG: BSeat[] = [
   { who: 'p7' as Who, name: 'Dana', state: 'joined', color: '#57C6D4' },
 ];
 
-type Demo = { key: string; title: string; note: string; mode: BarMode; seats?: BSeat[]; micOn?: boolean; menuOpen?: boolean; tall?: boolean; narrow?: boolean; exit?: boolean; screen?: boolean };
+type Demo = { key: string; title: string; note?: string; mode: BarMode; lifecycle?: boolean; seats?: BSeat[]; micOn?: boolean; menuOpen?: boolean; tall?: boolean; narrow?: boolean; exit?: boolean; screen?: boolean };
+
+const LIFECYCLE: Demo = { key: 'party-lifecycle', title: 'Party lifecycle', mode: 'hub', lifecycle: true };
 
 const PHONE: Demo[] = [
+  LIFECYCLE,
   { key: 'lobby', title: 'Game lobby', note: 'Press ✕: “Exit the game for everyone?” → Exit anyway ends it on every device, plays the back-to-the-hub screen and lands on the phone hub.', mode: 'lobby', exit: true },
   { key: 'game', title: 'Gameplay', note: '‹ goes back out of the round.', mode: 'game' },
   { key: 'hub', title: 'Hub', note: 'The Weekend logo takes the left slot; nothing to close.', mode: 'hub' },
@@ -45,6 +49,7 @@ const PHONE: Demo[] = [
 ];
 
 const DESK: Demo[] = [
+  LIFECYCLE,
   { key: 'lobby', title: 'Game lobby', note: '✕ exits for everyone and lands on the desktop hub.', mode: 'lobby', exit: true },
   { key: 'game', title: 'Gameplay', note: '‹ goes back out of the round.', mode: 'game' },
   { key: 'hub', title: 'Hub', note: 'The Weekend logo on the left; the mic and the party on the right.', mode: 'hub' },
@@ -70,19 +75,30 @@ function Frame({ d, desk, hotkey }: { d: Demo; desk?: boolean; hotkey?: boolean 
   const [ended, setEnded] = useState(false);
   const [run, setRun] = useState(0);
   const [plays, setPlays] = useState<'phone' | 'tv'>('phone');
-  const seats = d.seats ?? PAIR;
+  const initialParty = { active: !d.lifecycle, seats: d.lifecycle ? SOLO : d.seats ?? PAIR };
+  const [party, setParty] = useState(initialParty);
+  const { active, seats } = party;
+  const guestJoined = seats.length > 1;
+  const status = !active
+    ? 'No party. Use the invite circle and simulate a friend accepting the invite.'
+    : guestJoined
+      ? 'Party started. Use your badge menu to leave, or simulate your friend leaving first.'
+      : 'Only you in the party. Use the invite circle to bring someone in, or choose Leave Party.';
   const hub = d.mode === 'hub';
   const bar = (
     <TopBar
       key={run}
       seats={seats}
       me="host"
+      partyActive={active}
       desk={desk}
       mode={d.mode}
       micOn={d.micOn}
       menuOpen={d.menuOpen}
       hotkey={hotkey}
       onExit={d.exit ? () => setEnded(true) : () => {}}
+      onLeave={() => setParty({ active: false, seats: SOLO })}
+      onAcceptInvite={guestJoined ? undefined : () => setParty({ active: true, seats: PAIR })}
       screen={d.screen ? plays : undefined}
       onScreen={d.screen ? () => setPlays((v) => (v === 'tv' ? 'phone' : 'tv')) : undefined}
     />
@@ -103,7 +119,7 @@ function Frame({ d, desk, hotkey }: { d: Demo; desk?: boolean; hotkey?: boolean 
     <figure className={`tb-item ${desk ? 'is-desk' : 'is-phone'} ${d.narrow ? 'is-narrow' : ''}`}>
       <div className={`tb-frame ${d.tall || ended ? 'is-tall' : ''}`} style={{ '--sa-t': desk ? '0px' : '10px', '--sa-b': '0px' } as CSSProperties}>
         {ended ? (
-          <BackToHub key={run} by="host" me="host" seats={seats} desk={desk}>
+          <BackToHub key={run} by="host" me="host" seats={seats} desk={desk} partyActive={active}>
             {screen}
           </BackToHub>
         ) : (
@@ -111,13 +127,19 @@ function Frame({ d, desk, hotkey }: { d: Demo; desk?: boolean; hotkey?: boolean 
         )}
       </div>
       <figcaption>
-        <b>{d.title}</b> {d.note}
-        {ended && (
+        <b>{d.title}</b> {d.lifecycle ? <span role="status">{status}</span> : d.note}
+        {d.lifecycle && guestJoined && (
+          <button type="button" className="tb-reset" onClick={() => setParty({ active: true, seats: SOLO })}>
+            Simulate friend leaving
+          </button>
+        )}
+        {(ended || (!d.lifecycle && !active)) && (
           <button
             type="button"
             className="tb-reset"
             onClick={() => {
               setEnded(false);
+              setParty(initialParty);
               setRun((n) => n + 1);
             }}
           >
@@ -132,6 +154,7 @@ function Frame({ d, desk, hotkey }: { d: Demo; desk?: boolean; hotkey?: boolean 
 /** Cerebral Combat (landscape): the see-through 44px bar floats over the game; tap the game to show or hide it. */
 function LandscapeFrame() {
   const [shown, setShown] = useState(true);
+  const [partyActive, setPartyActive] = useState(true);
   return (
     <figure className="tb-item is-land">
       <div className="tb-frame is-land" style={{ '--sa-x': '0px', '--sa-b': '0px' } as CSSProperties}>
@@ -143,7 +166,14 @@ function LandscapeFrame() {
           }}
         >
           <img className="tb-cc-bg" src={asset('img/cc/lobby-bg.webp')} alt="" />
-          <PartyOverlay seats={PAIR} shown={shown} onToggle={() => setShown((v) => !v)} />
+          <PartyOverlay
+            seats={partyActive ? PAIR : SOLO}
+            partyActive={partyActive}
+            shown={shown}
+            onToggle={() => setShown((v) => !v)}
+            onLeave={() => setPartyActive(false)}
+            onAcceptInvite={partyActive ? undefined : () => setPartyActive(true)}
+          />
         </div>
       </div>
       <figcaption>
@@ -177,10 +207,9 @@ export function TopBarStates() {
       </header>
       <h1>Top bar states</h1>
       <p className="home-lede">
-        One 56px Weekend-midnight bar for games and the hub, with 40px circle buttons. Left: ✕ in a game lobby, ‹ during gameplay, the Weekend logo on the hub. Right: the mic, and the party’s circles (they open the menu). The game stacks below the bar,
-        except in landscape games. Everything here is live: tap the buttons.
+        The same bar follows you through the hub and games. Your badge opens the menu. The headset appears once a friend joins and stays available while you’re in the party.
       </p>
-      <Section title="Phone" lede="The party stacks (you on the right, 4 max); Invite to Party lives in the party menu.">
+      <Section title="Phone" lede="The party stacks with you on the right, up to four circles. When the bar shows only your badge, the invite circle appears beside it.">
         <div className="tb-grid is-phone">
           {PHONE.map((d) => (
             <Frame key={d.key} d={d} />
@@ -191,13 +220,13 @@ export function TopBarStates() {
         title="Desktop"
         lede={
           <>
-            The same bar across the top of the page, with the game logo after ✕ / ‹ and a dashed invite circle left of the party (hover for Invite to Party). Each player circle is its own button: hover for the name, click for that player’s profile; your own circle (with the ⋯ badge) opens the party menu. Hover the mic for its shortcut; <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> (Ctrl+Shift+M on Windows) toggles the first bar’s mic.
+            Hover a player’s badge for their name or select it to open their profile. Your badge opens the party menu. <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> (Ctrl+Shift+M on Windows) toggles the Game lobby example’s mic.
           </>
         }
       >
         <div className="tb-grid is-desk">
-          {DESK.map((d, i) => (
-            <Frame key={d.key} d={d} desk hotkey={i === 0} />
+          {DESK.map((d) => (
+            <Frame key={d.key} d={d} desk hotkey={d.key === 'lobby'} />
           ))}
         </div>
       </Section>

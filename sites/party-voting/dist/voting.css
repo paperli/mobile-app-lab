@@ -1,0 +1,348 @@
+:root {
+  --vote-hub-width: 1160px;
+  --vote-hub-gutter: clamp(16px, 4vw, 60px);
+  --vote-hub-scroll-offset: 76px;
+  --stack-ring: #140c2a;
+  background: #0a0322;
+}
+
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% -130px, #28204a, #0a0322 690px);
+}
+
+.voting-header {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  container: kitbar / inline-size;
+  background: #110925f7;
+  box-shadow: 0 7px 24px #05011244;
+}
+
+.voting-header-inner {
+  width: min(var(--vote-hub-width), calc(100% - 2 * var(--vote-hub-gutter)));
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.voting-header-inner {
+  position: relative;
+  z-index: 1;
+  min-height: 64px;
+  gap: 14px;
+}
+
+.voting-logo {
+  display: block;
+  width: clamp(88px, 13vw, 118px);
+  height: auto;
+}
+
+.voting-party {
+  display: flex;
+  align-items: center;
+}
+
+.voting-party .kit-stack-dot.is-me .kit-tip {
+  left: auto;
+  right: -4px;
+  transform: translateY(-4px);
+}
+
+.voting-party .kit-stack-dot.is-me:is(:hover, :focus-visible) .kit-tip { transform: translateY(0); }
+.voting-party .kit-stack-dot.is-me .kit-tip::before { left: auto; right: 17px; }
+
+.voting-party[data-incoming-invitation] .kit-party-more {
+  border-color: var(--sunshine);
+  background: var(--sunshine);
+  color: var(--night);
+}
+
+.voting-cursor,
+.voting-chip-flight {
+  --chip-size: 38px;
+  position: fixed;
+  z-index: 100;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+
+.vote-hub[data-voting-hand],
+.vote-hub[data-voting-hand] * { cursor: none; }
+
+.voting-cursor-chip {
+  position: absolute;
+  width: var(--chip-size);
+  height: var(--chip-size);
+  translate: -50% -2px;
+}
+
+.voting-cursor-chip[data-empty] { visibility: hidden; }
+
+.voting-cursor-hand {
+  position: absolute;
+  left: -18px;
+  top: -37px;
+  transform: rotate(135deg);
+  transform-origin: 18px 37px;
+  filter: drop-shadow(0 2px 3px #0009);
+}
+
+.voting-chip-flight { z-index: 101; }
+
+.voting-chip {
+  display: inline-grid;
+  width: var(--chip-size, 34px);
+  height: var(--chip-size, 34px);
+  flex: 0 0 var(--chip-size, 34px);
+  place-items: center;
+  border: 2px solid var(--chip-color);
+  border-radius: 50%;
+  background: #190e2d;
+  box-shadow: 0 2px 8px #000b;
+  vertical-align: middle;
+}
+
+.voting-chip .portrait {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+}
+
+.voting-chip .portrait-core::after { display: none; }
+
+[data-vote-chips] .voting-chip {
+  animation: voting-chip-reveal 290ms cubic-bezier(.18,.84,.34,1.4) both;
+}
+
+[data-vote-chips] .voting-chip + .voting-chip { margin-left: -6px; }
+[data-vote-chips] .voting-chip.is-mine { z-index: 1; }
+[data-chip-flight-id] { visibility: hidden; }
+
+@keyframes voting-chip-reveal {
+  from { opacity: 0; transform: translateY(6px) scale(.62); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.voting-edge {
+  display: flex;
+  gap: clamp(6px, 1.2vw, 12px);
+  position: fixed;
+  z-index: 30;
+  left: var(--edge-center, 50%);
+  transform: translateX(-50%);
+  width: max-content;
+}
+
+.voting-edge-bottom { bottom: max(14px, env(safe-area-inset-bottom)); }
+
+.voting-tile-tips {
+  position: fixed;
+  z-index: 29;
+  inset: 0;
+  pointer-events: none;
+}
+
+[data-vote-tip-slot] {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  min-height: 39px;
+  padding-top: 9px;
+}
+
+.voting-tip {
+  --tip-border: #a28ec7;
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--tip-border);
+  border-radius: 12px;
+  background: #201338;
+  color: var(--paper);
+  box-shadow: 0 3px 12px #050112af;
+  animation: voting-chip-reveal 220ms ease-out both;
+}
+
+.voting-tip::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: var(--tip-tail-x, 50%);
+  width: 9px;
+  height: 9px;
+  border-top: 1px solid var(--tip-border);
+  border-left: 1px solid var(--tip-border);
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.voting-edge-bottom .voting-tip::after,
+.voting-tile-tips .voting-tip::after {
+  top: auto;
+  bottom: -5px;
+  border: 0;
+  border-right: 1px solid var(--tip-border);
+  border-bottom: 1px solid var(--tip-border);
+}
+
+.voting-tip[data-leading],
+.voting-tile-tip { --tip-border: #ffdf64a6; }
+
+.voting-tile-tip {
+  width: max-content;
+  min-height: 30px;
+  padding: 4px 10px;
+  pointer-events: none;
+}
+
+.voting-tile-tips .voting-tile-tip { position: absolute; translate: -50% 0; }
+
+.voting-edge-tip {
+  flex: 0 0 auto;
+  padding: 5px 8px 5px 5px;
+  text-align: left;
+}
+
+.voting-edge-tip:hover { background: #362451; }
+.voting-edge-tip:focus-visible { outline-offset: 3px; }
+
+.voting-tip-art {
+  display: block;
+  flex: none;
+  width: clamp(44px, 15vw, 96px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.voting-tip-content { display: grid; justify-items: start; gap: 4px; }
+.voting-tip-chips { display: flex; gap: 3px; --chip-size: 28px; }
+.voting-tip-voter { position: relative; display: flex; }
+.voting-tip-voter:hover { z-index: 1; }
+
+.voting-tip-name {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  translate: -50% 0;
+  visibility: hidden;
+  padding: 4px 6px;
+  border: 1px solid #ffffff36;
+  border-radius: 6px;
+  background: #100927;
+  color: var(--paper);
+  box-shadow: 0 2px 8px #0008;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.voting-edge-top .voting-tip-name { bottom: auto; top: calc(100% + 6px); }
+.voting-tip-voter:hover .voting-tip-name { visibility: visible; }
+
+.voting-tip-time {
+  color: var(--sunshine);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.voting-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(386px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 25px;
+  border: 1px solid #ffffff35;
+  border-radius: 22px;
+  background: #211539;
+  color: var(--paper);
+  box-shadow: 0 18px 48px #0007;
+}
+
+.voting-dialog::backdrop { background: #070211ad; }
+.voting-dialog:not(.party-confirm) h2 { padding-right: 24px; font-size: 24px; letter-spacing: -.02em; }
+.voting-dialog:not(.party-confirm) p { margin-top: 5px; color: #cbc0dc; line-height: 1.45; }
+
+.voting-dialog.party-confirm {
+  width: min(448px, calc(100% - 32px));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+.voting-dialog.party-confirm::backdrop {
+  background: rgb(0 0 0 / .6);
+  backdrop-filter: none;
+}
+
+.voting-dialog-close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff15;
+  font-size: 21px;
+}
+
+.voting-dialog-player { display: flex; align-items: center; gap: 12px; --chip-size: 54px; }
+
+.voting-dialog-actions { display: grid; gap: 8px; margin-top: 16px; }
+.voting-dialog-actions button {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #ffffff15;
+  font-size: 15px;
+  font-weight: 600;
+}
+.voting-dialog-actions button:is(:hover, :focus-visible) { background: #ffffff30; }
+.voting-dialog-invite { display: flex; align-items: center; gap: 10px; text-align: left; }
+
+.voting-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .voting-header-inner { min-height: 56px; }
+  .voting-party .kit-bar-end { gap: 7px; }
+  .voting-party .kit-circle { width: 34px; height: 34px; }
+  .voting-party .kit-circle > svg { width: 18px; height: 18px; }
+  .voting-party .kit-stack .portrait { width: 31px; height: 31px; }
+  .voting-edge-tip { gap: 5px; padding: 4px 6px 4px 4px; }
+  .voting-tip-chips { --chip-size: 23px; }
+  .voting-tip-content { gap: 2px; }
+  .voting-edge-tip .voting-tip-time { font-size: 11px; }
+  [data-vote-chips] { --chip-size: 26px; }
+}
+
+@media (max-width: 360px) {
+  .voting-tip-art { width: clamp(30px, calc((100vw - 215px) / 3), 40px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-vote-chips] .voting-chip,
+  .voting-tip { animation: none; }
+}

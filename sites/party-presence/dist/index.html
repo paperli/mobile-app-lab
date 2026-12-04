@@ -17,22 +17,23 @@
   <link rel="stylesheet" href="bingo-desk.css?v=7">
   <link rel="stylesheet" href="bingo-launch.css?v=16">
   <link rel="stylesheet" href="game-tiles.css?v=13.2">
-  <link rel="stylesheet" href="top-bar.css?v=15">
-  <link rel="stylesheet" href="invite-share.css?v=4">
-  <link rel="stylesheet" href="embed.css?v=4">
+  <link rel="stylesheet" href="top-bar.css?v=16">
+  <link rel="stylesheet" href="invite-share.css?v=5">
+  <link rel="stylesheet" href="embed.css?v=5">
   <link rel="stylesheet" href="controls.css?v=5">
   <link rel="stylesheet" href="views.css?v=2">
-  <link rel="stylesheet" href="dialogs.css?v=8">
+  <link rel="stylesheet" href="dialogs.css?v=9">
   <link rel="stylesheet" href="phone-launch.css?v=5">
+  <link rel="stylesheet" href="party-confirm.css">
   <script src="avatar-bank.js?v=13.2" defer></script>
   <script src="player-profile.js?v=15.2" defer></script>
-  <script src="top-bar.js?v=14" defer></script>
-  <script src="invite-share.js?v=4" defer></script>
-  <script src="app.js?v=41" defer></script>
+  <script src="top-bar.js?v=17" defer></script>
+  <script src="invite-share.js?v=5" defer></script>
+  <script src="app.js?v=47" defer></script>
   <script src="bingo-desk.js?v=9" defer></script>
   <script src="phone-launch.js?v=6" defer></script>
   <script src="phone-controls.js?v=6" defer></script>
-  <script src="bingo-launch.js?v=18" defer></script>
+  <script src="bingo-launch.js?v=19" defer></script>
   <script src="game-tiles.js?v=14" defer></script>
   <script src="hub-header.js?v=17" defer></script>
 </head>
@@ -83,14 +84,14 @@
 
     <section class="exploration-footer" aria-label="Prototype controls">
       <div class="direction-note"><span class="note-marker" data-icon="sparkle"></span><div><h2 id="direction-title">The whole crew, always in view.</h2><p id="direction-copy">Your people, with an invitation for a friend. Find your account actions in the menu beside your name.</p><p id="game-launch-note" class="mock-game-status" role="status" hidden></p></div></div>
-      <div class="demo-controls"><div class="demo-label"><span class="demo-dot"></span>FAKE PARTY <span id="demo-count">4 / 6</span></div><button class="control-button primary" id="add-player"><span data-icon="plus"></span>Add player</button><button class="icon-button" id="reset-party" aria-label="Reset party" title="Reset party"><span data-icon="reset"></span></button><button class="control-button" id="mock-ready-bingo" disabled>Ready everyone</button><span class="control-divider"></span><button class="shine-toggle" id="shine-toggle" role="switch" aria-checked="true"><span class="switch-track"><span></span></span>Portrait shine</button></div>
+      <div class="demo-controls"><div class="demo-label"><span class="demo-dot"></span>FAKE PARTY <span id="demo-count">No party</span></div><button class="control-button primary" id="add-player"><span data-icon="plus"></span>Add player</button><button class="control-button" id="remove-player" disabled>Remove player</button><button class="icon-button" id="reset-party" aria-label="Reset party" title="Reset party"><span data-icon="reset"></span></button><button class="control-button" id="mock-ready-bingo" disabled>Ready everyone</button><span class="control-divider"></span><button class="shine-toggle" id="shine-toggle" role="switch" aria-checked="true"><span class="switch-track"><span></span></span>Portrait shine</button></div>
     </section>
     <section class="phone-section" aria-labelledby="phone-title">
       <div class="phone-copy">
         <p class="eyebrow">ON YOUR PHONE</p>
         <h2 id="phone-title">The same party, in your pocket.</h2>
-        <p>The Weekend iOS home, with the top bar in its hub state: the logo on the left, then your mic and your party. On a phone the circles stack, you on the right, and <strong>Invite to Party</strong> lives in the party menu.</p>
-        <p>The mic’s canary ring isn’t a looping animation: it’s driven by your input volume, growing as you speak louder and resting when you’re quiet. The level is simulated in this prototype.</p>
+        <p>The Weekend iOS home, with the top bar in its hub state: the logo on the left, then your badge or your party. On a phone the circles stack, you on the right, and <strong>Invite to Party</strong> lives in the party menu. When your badge is the only one shown, an invite circle appears beside it.</p>
+        <p>In a party, the mic’s canary ring grows as you speak louder and rests when you’re quiet. The level is simulated in this prototype.</p>
         <p class="phone-note">Layout follows the current iOS Home: Play on your TV, category chips, a two-column game grid, the request card and the Home / TV / Profile tab bar.</p>
         <div class="launch-bar is-phone" role="group" aria-label="Phone game launch prototype controls"><span class="launch-bar-label">Try it on the phone</span><div class="mock-launch-controls"><label class="launch-sr-only" for="phone-launch-player">Player launching Bingo</label><select class="launch-player-select" id="phone-launch-player"></select><button class="mock-launch-button" data-proxy="mock-launch-bingo" aria-keyshortcuts="L" title="Launch Bingo (L)"><span data-icon="play"></span><span class="launch-button-label">Launch Bingo</span><kbd class="launch-kbd" aria-hidden="true">L</kbd></button><button class="mock-launch-button mock-launch-back" data-proxy="mock-back-to-hub" disabled>Back to hub</button><button class="mock-launch-button mock-launch-back" data-proxy="mock-ready-bingo" disabled>Ready everyone</button></div></div>
       </div>

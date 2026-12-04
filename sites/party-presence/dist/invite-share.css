@@ -40,6 +40,7 @@
 .inv-link input{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:10px;border:1px solid #ffffff26;background:#120c22;color:#d9d3e6;font-size:13px}
 .inv-copy{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:999px;background:var(--sunshine);color:var(--night);font-size:14px;font-weight:700}
 .inv-targets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.inv-targets.inv-simulation{grid-template-columns:1fr}
 .inv-targets button{display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:10px;background:#ffffff12;color:#f3f4f1;font-size:13px;font-weight:500}
 .inv-targets button:hover,.inv-x:hover{background:#ffffff24}
 .inv-code{margin:0;font-size:12px;color:var(--muted)}

@@ -1,6 +1,6 @@
 /* Embed mode (app.js: ?embed=desk|phone): just the hub, filling the frame. */
 [data-embed] body{background:#0a0322}
-[data-embed] .lab-top,[data-embed] .intro,[data-embed] .launch-bar,[data-embed] .exploration-footer,[data-embed] .page-footer,[data-embed] .toast{display:none!important}
+[data-embed] .lab-top,[data-embed] .intro,[data-embed] .launch-bar,[data-embed] .exploration-footer,[data-embed] .page-footer,[data-embed] .toast:not(.visible-in-embed){display:none!important}
 [data-embed] main{max-width:none;padding:0!important}
 [data-embed="desk"] .phone-section{display:none}
 [data-embed="desk"] #hub{height:100vh!important;min-height:0;border:0;border-radius:0;box-shadow:none}

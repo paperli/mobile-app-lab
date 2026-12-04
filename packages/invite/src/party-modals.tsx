@@ -4,10 +4,11 @@
 // their profile, Edit Profile opens the avatar editor, Invite to Party opens the share
 // sheet (phone) or popover (desktop), Leave Party asks first. Everything opens inside
 // the device it was pressed on, never over the whole window.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AVATAR_GROUPS, CHARACTERS, type PartyCharacter } from './party-avatars';
 import { ShareSheet } from './os';
 import { asset, type Who } from './store';
+import '../../../sites/party-presence/dist/party-confirm.css';
 
 /* ── Profiles: what a player picked in Edit Profile, per device seat ─────────── */
 
@@ -67,17 +68,36 @@ const CloseIcon = () => (
   </svg>
 );
 
-function Shell({ label, wide, onClose, children, className = '' }: { label: string; wide?: 'profile' | 'editor'; onClose: () => void; children: ReactNode; className?: string }) {
+function Shell({ label, wide, onClose, children, className = '', confirm = false, descriptionId }: {
+  label: string;
+  wide?: 'profile' | 'editor';
+  onClose: () => void;
+  children: ReactNode;
+  className?: string;
+  confirm?: boolean;
+  descriptionId?: string;
+}) {
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && (e.stopPropagation(), onClose());
     window.addEventListener('keydown', k, true);
-    card.current?.querySelector<HTMLElement>('[autofocus], input, button')?.focus({ preventScroll: true });
+    const initialFocus = card.current?.querySelector<HTMLElement>(
+      confirm ? '[data-party-confirm-cancel]' : '[autofocus], input, button'
+    );
+    initialFocus?.focus({ preventScroll: true });
     return () => window.removeEventListener('keydown', k, true);
-  }, [onClose]);
+  }, [confirm, onClose]);
   return (
-    <div className="pm" onClick={onClose}>
-      <div ref={card} className={`pm-card ${wide ? `is-${wide}` : ''} ${className}`} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
+    <div className={confirm ? 'pm pm--confirm' : 'pm'} onClick={onClose}>
+      <div
+        ref={card}
+        className={confirm ? 'party-confirm' : `pm-card ${wide ? `is-${wide}` : ''} ${className}`}
+        role={confirm ? 'alertdialog' : 'dialog'}
+        aria-modal="true"
+        aria-label={label}
+        aria-describedby={descriptionId}
+        onClick={(e) => e.stopPropagation()}
+      >
         {children}
       </div>
     </div>
@@ -335,19 +355,28 @@ export function EditProfile({ p, onSave, onClose }: { p: ModalPlayer; onSave: (n
   );
 }
 
-/* ── Leave party (app.js confirmAction('leave-party')) ──────────────────────── */
+/* ── Leave party (Arcade Web PartyConfirm) ─────────────────────────────────── */
 
 export function LeaveParty({ onLeave, onClose }: { onLeave: () => void; onClose: () => void }) {
+  const descriptionId = useId();
   return (
-    <Shell label="Leave party?" onClose={onClose}>
-      <div className="pm-body">
-        <Heading title="Leave party?" onClose={onClose} />
-        <p className="pm-copy">You’ll leave this party and stay signed in. You can join again anytime.</p>
-        <div className="pm-buttons">
-          <button type="button" className="pm-secondary" autoFocus onClick={onClose}>
+    <Shell confirm label="Leave party?" descriptionId={descriptionId} onClose={onClose}>
+      <div className="party-confirm__surface">
+        <div className="party-confirm__heading">
+          <h2 className="party-confirm__title">Leave party?</h2>
+          <button type="button" className="party-confirm__close" aria-label="Close dialog" onClick={onClose}>
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="party-confirm__divider" aria-hidden="true" />
+        <p className="party-confirm__description" id={descriptionId}>
+          You’ll leave this party and stay signed in. You can join again anytime.
+        </p>
+        <div className="party-confirm__actions">
+          <button type="button" className="party-confirm__button" data-variant="secondary" data-party-confirm-cancel onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="pm-primary is-danger" onClick={onLeave}>
+          <button type="button" className="party-confirm__button" data-variant="danger" onClick={onLeave}>
             Leave Party
           </button>
         </div>
@@ -392,7 +421,14 @@ const ICON = {
  * Phone: the iOS share sheet (the same one the game invite uses). Desktop: a popover
  * under the party with the link preview, the link, and the room code.
  */
-export function InviteToParty({ desk, host, image, onDone, onClose }: { desk?: boolean; host: string; image: string; onDone: (msg: string) => void; onClose: () => void }) {
+export function InviteToParty({ desk, host, image, onDone, onClose, onAccept }: {
+  desk?: boolean;
+  host: string;
+  image: string;
+  onDone: (msg: string) => void;
+  onClose: () => void;
+  onAccept?: () => void;
+}) {
   const link = { image, title: `${host} saved you a spot in the party`, url: PARTY_URL };
   const copy = () => {
     navigator.clipboard?.writeText(`https://${PARTY_URL}`).catch(() => {});
@@ -404,7 +440,7 @@ export function InviteToParty({ desk, host, image, onDone, onClose }: { desk?: b
     window.addEventListener('keydown', k, true);
     return () => window.removeEventListener('keydown', k, true);
   }, [desk, onClose]);
-  if (!desk) return <ShareSheet link={link} hint={false} onMessages={() => onDone('Opening Messages…')} onClose={onClose} />;
+  if (!desk) return <ShareSheet link={link} hint={false} onMessages={() => onDone('Opening Messages…')} onClose={onClose} onAccept={onAccept} />;
   return (
     <>
       <div className="pm-pop-catch" onClick={onClose} />
@@ -439,6 +475,9 @@ export function InviteToParty({ desk, host, image, onDone, onClose }: { desk?: b
             {svg(ICON.share)}More
           </button>
         </div>
+        {onAccept && (
+          <button type="button" className="pm-pop-copy pm-pop-accept" onClick={onAccept}>Simulate invite acceptance</button>
+        )}
         <p className="pm-pop-code">
           Or join at <b>weekend.com/party</b> with code <b>{PARTY_CODE}</b>
         </p>

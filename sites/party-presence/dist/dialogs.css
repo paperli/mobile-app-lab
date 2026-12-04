@@ -5,6 +5,9 @@ dialog{background:#0a0322;border:1px solid rgba(255,255,255,.1);border-radius:24
 dialog::backdrop{background:rgb(0 0 0 / .6);backdrop-filter:none}
 dialog.player-profile-sheet{background:#0a0322}
 .phone-modal-scrim{background:rgb(0 0 0 / .6);backdrop-filter:none}
+#modal.party-confirm-dialog{width:min(448px,calc(100% - 32px))!important;background:transparent;border:0;box-shadow:none;overflow:visible}
+#modal.party-confirm-dialog.in-phone:not(.in-desk){inset-inline:0;margin-inline:auto}
+.phone-modal-scrim.party-confirm-scrim{background:rgb(0 0 0 / .6);backdrop-filter:none}
 .avatar-editor-actions{background:#0a0322f5;box-shadow:0 -12px 20px #0a0322e0}
 
 /* Edit profile: the collection row uses the phone hub's category chips

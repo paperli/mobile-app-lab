@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BingoCard, ExitGameDialog, SeatDot, TopBar } from './bingo';
+import { BingoCard, ExitGameDialog, SeatDot, TopBar, type PartyControls } from './bingo';
 import { FIGHTERS, fighter, type Fighter } from './fighter';
 import { asset, type BSeat, type Who } from './store';
 import './round.css';
@@ -100,6 +100,7 @@ type PartyRoundProps = {
   phase: 'playing' | 'results';
   round: number;
   seats: BSeat[];
+  partySeats: BSeat[];
   me: Who;
   isHost: boolean;
   desk: boolean;
@@ -110,9 +111,9 @@ type PartyRoundProps = {
   onReplay: () => void;
   onLobby: () => void;
   onExit: () => void;
-};
+} & PartyControls;
 
-export function PartyRound({ game, phase, round, seats, me, isHost, desk, fighters, winner, startedAt, onReplay, onLobby, onExit }: PartyRoundProps) {
+export function PartyRound({ game, phase, round, seats, partySeats, me, isHost, desk, fighters, winner, startedAt, onReplay, onLobby, onExit, partyActive, onLeave, onAcceptInvite }: PartyRoundProps) {
   const [lobbyRequestRound, setLobbyRequestRound] = useState<number | null>(null);
   const info = GAME_INFO[game];
   const playing = phase === 'playing';
@@ -124,19 +125,20 @@ export function PartyRound({ game, phase, round, seats, me, isHost, desk, fighte
 
   return (
     <section className={`party-round is-${game}${desk ? ' is-desk' : ''}`} aria-label={`${info.name} round ${round}`}>
-      {(playing || isHost) && (
-        <TopBar
-          seats={seats}
-          me={me}
-          desk={desk}
-          compact={!desk && game === 'fighter'}
-          game={{ name: info.name, logo: asset(info.logo) }}
-          mode={playing ? 'game' : 'lobby'}
-          showBack={isHost}
-          onBack={() => setLobbyRequestRound(round)}
-          onExit={onExit}
-        />
-      )}
+      <TopBar
+        seats={partySeats}
+        me={me}
+        desk={desk}
+        compact={!desk && game === 'fighter'}
+        game={{ name: info.name, logo: asset(info.logo) }}
+        mode={playing || !isHost ? 'game' : 'lobby'}
+        showBack={isHost}
+        onBack={() => setLobbyRequestRound(round)}
+        onExit={onExit}
+        partyActive={partyActive}
+        onLeave={onLeave}
+        onAcceptInvite={onAcceptInvite}
+      />
       <div className="pr-stage">
         <img className="pr-backdrop" src={asset(background)} alt="" />
         <div className="pr-action" aria-hidden={!playing || undefined}>
